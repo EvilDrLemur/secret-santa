@@ -1,10 +1,10 @@
 [tool.poetry]
-authors = ["adveres"]
+authors = ["EvilDrLemur"]
 description = "Lets groups of people play Secret Santa."
 name = "secret-santa"
 license = "GNU GPLv3"
 readme = "README.md"
-repository = "https://github.com/adveres/secret-santa"
+repository = "https://github.com/EvilDrLemur/secret-santa"
 version = "0.1.0"
 
 

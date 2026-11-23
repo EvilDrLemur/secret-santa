@@ -23,8 +23,8 @@ curl -sSL https://install.python-poetry.org | python3.10 -
 ## Bootstrap Repository
 
 ```bash
-git clone git@gitlab.com:adveres/leetcode.git
-cd leetcode
+git clone git@github.com:EvilDrLemur/secret-santa.git
+cd secret-santa
 poetry install
 poetry shell
 ```
