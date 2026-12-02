@@ -37,7 +37,7 @@ poetry shell
 python3 secret_santa.py --help
 ```
 
-To start a new exchange, define the households and populate the `EVERYONE` roster. [Households](santa_common/houses.py) · [People](santa_common/people.py)
+To start a new exchange, define the households and populate the `EVERYONE` roster. At most half the participants can belong to any one household, because each member needs a different recipient outside it. [Households](santa_common/houses.py) · [People](santa_common/people.py)
 
 Run the preview from the directory you will use for the exchange. Replace the example sender with your Gmail address.
 
@@ -74,7 +74,6 @@ If you verify the email did not arrive, use `python3 secret_santa.py --draw fami
 * Have to handcraft JSON files with people + addresses. Yuck. (read from gDrive? gContacts?)
 * I'd like to preview the emails without having to send them (write HTML file)
 * Better to template email text/HTML instead of what I'm doing (jinja?)
-* Algorithm for selecting giftee is random and may fail (it retries if it fails)
 * Hardcoded email subject
 * Tests
 * Rules for assigning are hardcoded. For example if only one house wants to play it won't work.

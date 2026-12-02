@@ -1,50 +1,46 @@
-"""
-Helps pair people up for secret santa
-"""
+"""Draw gift recipients outside each giver's household."""
+
 import random
-from typing import Tuple, List
+from collections import defaultdict
+from collections.abc import Sequence
+
 from .people import Person
-import logging
-
-MAX_TRIES = 10
 
 
-def make_pairs(all_people: Tuple[Person]) -> List[Tuple[Person, Person]]:
-    pairs = []
-    tries = 0
+def make_pairs(all_people: Sequence[Person]) -> list[tuple[Person, Person]]:
+    """Return one cross-household pair per giver, in the original roster order."""
+    if not all_people:
+        raise ValueError("Add participants to the roster before drawing names.")
 
-    # Basically we loop because it's not always perfect when we assign someone to a gifter. It's possible we exhaust
-    # the valid receivers before we do all of the gifters because people life in the same household or something.
-    # So we loop and this seems to work (almost) all of the time. At the low, low cost of CPU!
-    while tries < MAX_TRIES:
-        tries += 1
-        try:
-            pairs = _try_pair(all_people)
-        except IndexError as ie:
-            logging.info(
-                "IndexError because we cannot always slice people into pairs evenly. Trying again... (%d)",
-                tries,
-            )
-        else:
-            break
+    members_by_household = defaultdict(list)
+    for index, person in enumerate(all_people):
+        members_by_household[person.household].append(index)
 
-    if not pairs:
-        raise ValueError(f"After {MAX_TRIES} tries we failed to make valid pairs.")
-    return pairs
-
-
-def _try_pair(all_people):
-    receivers = list(all_people)[:]  # copy
-    pairs = []
-
-    # Assign each giver one receiver that is not from their household
-    for giver in all_people:
-        # Sometimes this throws an IndexError because unluckily there is NO receiver not in the giver's household
-        receiver = random.choice(
-            [r for r in receivers if r.household != giver.household]
+    households = list(members_by_household.values())
+    largest = max(len(members) for members in households)
+    outside = len(all_people) - largest
+    if largest > outside:
+        raise ValueError(
+            f"The largest household has {largest} participants and only {outside} "
+            "eligible recipients outside it. Add participants from other households "
+            "or reduce the size of the largest household."
         )
 
-        receivers.remove(receiver)
-        pairs.append((giver, receiver))
+    random.shuffle(households)
+    giver_order = []
+    receiver_order = []
+    for members in households:
+        # Keep the household blocks aligned, but draw the two member orders independently.
+        random.shuffle(members)
+        giver_order.extend(members)
+        random.shuffle(members)
+        receiver_order.extend(members)
 
-    return pairs
+    # Moving at least one full block in either direction on the circle leaves
+    # every receiver outside the giver's block, including across the wraparound.
+    offset = random.randint(largest, outside)
+    receivers = list(all_people)
+    for position, giver_index in enumerate(giver_order):
+        receiver_index = receiver_order[(position + offset) % len(all_people)]
+        receivers[giver_index] = all_people[receiver_index]
+    return list(zip(all_people, receivers))

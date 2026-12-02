@@ -8,9 +8,9 @@ Household equality compares hashes derived from both address lines **and the del
 
 ## Matching
 
-[matchmaker.py](matchmaker.py) returns a list of `(giver, receiver)` pairs in giver input order. Each giver draws from the remaining receivers outside their household. Removing each chosen receiver ensures a participant receives once for a roster of distinct people.
+[matchmaker.py](matchmaker.py) returns `(giver, receiver)` pairs in giver input order. A nonempty roster is feasible exactly when the largest household has at least as many people outside it as inside. An oversized household raises `ValueError` with both counts and a suggested roster change.
 
-If a giver has no eligible receiver left, `make_pairs` starts the whole draw again. After `MAX_TRIES` (currently 10) unsuccessful attempts it raises `ValueError`. Even a feasible roster can exhaust the retries. For tests, assert assignment properties or control the choices when exercising retry behavior.
+Givers and receivers are grouped in the same shuffled household order. Each side shuffles the people within its groups independently. Rotating the receiver list by at least the largest household size in both circular directions puts every giver opposite a different household and uses every receiver once.
 
 ## Saved draws
 

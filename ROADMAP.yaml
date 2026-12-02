@@ -1,8 +1,8 @@
 version: 1
 goal: Produce valid household-safe draws, deliver the same assignments reliably, and ship a tested, installable
   CLI.
-next_action: For row 2, reproduce the feasible 2–2–4 household case in a matching test, then replace the
-  greedy retries.
+next_action: For row 3, add a mocked delivery test that compares the SMTP envelope with the giver and
+  their configured CC addresses.
 items:
 - id: '1'
   status: done
@@ -11,10 +11,11 @@ items:
     hold uncertain ones for offline review, and send only pending assignments. Verified with mocked SMTP,
     separate processes, and forced termination.
 - id: '2'
-  status: planned
+  status: done
   feature: Make matching succeed for every feasible roster.
-  note: For household sizes 2, 2, and 4, every participant gives and receives once outside their household
-    across repeated draws. Reject an impossible split such as 5 and 3 with an actionable error.
+  note: Randomized household blocks produce a valid draw whenever the largest household fits within the
+    rest of the roster. Verified repeated 2–2–4 draws, actionable rejection of 5–3, and agreement with
+    an independent solver for every household-size partition through ten participants.
 - id: '3'
   status: planned
   feature: Deliver copies to every configured CC address.

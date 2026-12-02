@@ -6,6 +6,8 @@ Run `poetry run python -m pytest` from the repository root. [conftest.py](confte
 
 [test_saved_draw.py](test_saved_draw.py) covers previewing in a separate process, using a saved roster, and resolving uncertain deliveries offline.
 
+[test_matchmaker.py](santa_common/test_matchmaker.py) checks the 2–2–4 split in grouped and interleaved roster order, and the error for an impossible 5–3 split. Assert giver order, one gift per receiver, and household exclusions across draws.
+
 [test_email.py](santa_common/test_email.py) passes a giver and a receiver with delivery notes to `make_email_content`. Its single Syrupy assertion compares the entire `plain` and `html` strings, including whitespace, with [test_email.ambr](santa_common/__snapshots__/test_email.ambr).
 
 ## Updating email copy
