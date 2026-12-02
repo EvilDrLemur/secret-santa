@@ -18,11 +18,15 @@ logging.basicConfig(
 )
 
 
+def _delivery_addresses(giver):
+    return [giver.email, *(giver.cc or [])]
+
+
 def _print_assignments(assignments):
     table = PrettyTable(["ID", "Giver", "Receiver", "Status"])
     for assignment in assignments:
         giver = assignment.giver
-        addresses = ",".join([giver.email, *(giver.cc or [])])
+        addresses = ",".join(_delivery_addresses(giver))
         table.add_row(
             [
                 assignment.id,
@@ -44,6 +48,7 @@ def _send_pending(saved, pending, sender_email):
         server.login(sender_email, password)
         for assignment in sorted(pending, key=lambda a: a.giver.household.address_1):
             giver = assignment.giver
+            recipients = _delivery_addresses(giver)
             message = email.make_mime_message(
                 sender_email, giver, assignment.receiver
             ).as_string()
@@ -51,7 +56,7 @@ def _send_pending(saved, pending, sender_email):
             # Once SMTP starts, a lost reply or process crash can hide acceptance.
             saved.set_status(assignment.id, "uncertain")
             try:
-                refused = server.sendmail(sender_email, giver.email, message)
+                refused = server.sendmail(sender_email, recipients, message)
             except (
                 smtplib.SMTPRecipientsRefused,
                 smtplib.SMTPSenderRefused,
@@ -71,7 +76,7 @@ def _send_pending(saved, pending, sender_email):
 
             if refused:
                 raise smtplib.SMTPException(
-                    f"Delivery {assignment.id} has refusals and needs review."
+                    f"Delivery {assignment.id} needs review. SMTP refused: {', '.join(refused)}."
                 )
             saved.set_status(assignment.id, "confirmed")
             logging.info("SMTP accepted assignment %s for %s.", assignment.id, giver)

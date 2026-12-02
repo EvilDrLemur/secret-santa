@@ -47,7 +47,7 @@ python3 secret_santa.py --draw family-2026 --sender-email sender@example.invalid
 
 The first preview or send saves the roster and assignments under `.secret-santa/` in the current directory. This Git-ignored directory contains private contact details and gift assignments. Keep it for the duration of the exchange. Later runs with the same draw name reuse the saved roster, even if you edit the Python files. Omitting `--draw` uses the name `default`. Choose a fresh name for a new exchange.
 
-When ready to send, add `--send-emails` and enter the sender’s password when prompted.
+When ready to send, add `--send-emails` and enter the sender’s password when prompted. Each assignment goes to the giver and every address in that giver’s `cc` list shown in the preview.
 
 ```sh
 python3 secret_santa.py --draw family-2026 --sender-email sender@example.invalid --send-emails
@@ -64,6 +64,8 @@ python3 secret_santa.py --draw family-2026 --confirm 2
 ```
 
 If you verify the email did not arrive, use `python3 secret_santa.py --draw family-2026 --retry 2` to queue it. Both review commands work offline. Queued messages go out on the next `--send-emails` run.
+
+If SMTP accepts some recipients and refuses others, the send reports the refused addresses and holds the assignment for review. Requeuing sends to the entire original recipient list, including addresses that already accepted the message.
 
 -----
 -----

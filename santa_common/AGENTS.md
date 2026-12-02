@@ -20,4 +20,4 @@ Givers and receivers are grouped in the same shuffled household order. Each side
 
 [email.py](email.py) builds the message in two stages. `make_email_content` returns `plain` and `html` strings, both of which include the receiver’s delivery notes when present. For changes to the gift instructions, edit both versions and follow the [snapshot update instructions](../test/AGENTS.md). `make_mime_message` sets the headers and attaches the plain part first and HTML second as `multipart/alternative`.
 
-Trace recipient changes through [the CLI](../secret_santa.py) as well. The giver’s optional `cc` addresses appear in the printed table and the MIME header. The SMTP call currently passes only `giver.email` as the envelope recipient, so those copies are not delivered.
+The giver’s address goes in `To` and their configured copies go in `Cc`. The preview and SMTP envelope use the same list of delivery addresses from the saved draw. A partial SMTP refusal leaves the assignment uncertain for review. [CLI delivery](../secret_santa.py)
