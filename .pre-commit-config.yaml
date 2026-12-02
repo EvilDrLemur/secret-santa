@@ -1,0 +1,42 @@
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: check-added-large-files
+      - id: check-case-conflict
+      - id: check-merge-conflict
+      - id: check-json
+      - id: check-toml
+      - id: check-yaml
+      - id: detect-private-key
+
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.6
+    hooks:
+      - id: ruff-check
+        # Start with correctness checks for the existing Python 3.10 code.
+        args: [--target-version, py310, --select, 'E9,F63,F7,F82']
+
+  - repo: local
+    hooks:
+      - id: no-literal-email-in-launch-config
+        name: Check VS Code launch config for hard-coded email addresses
+        files: '^\.vscode/launch\.json$'
+        language: python
+        entry: python -c
+        args:
+          - |
+            import json
+            import re
+            import sys
+            from pathlib import Path
+
+            path = Path(sys.argv[1])
+            try:
+                config = json.loads(path.read_text(encoding="utf-8"))
+            except ValueError:
+                sys.exit(f"{path}: expected valid JSON")
+
+            email = r"[\w.!#$%&'*+/=?^`{|}~-]+@(?:[\w-]+\.)+[\w-]+"
+            if re.search(email, json.dumps(config, ensure_ascii=False)):
+                sys.exit(f"{path}: supply email addresses through a VS Code input or environment variable.")
