@@ -1,15 +1,15 @@
-"""
-A secret santa script to email people their recipients.
-"""
+"""Draw Secret Santa assignments and deliver them by email."""
 import argparse
+import getpass
 import logging
 import smtplib
+import sqlite3
 import ssl
-import getpass
 
 from prettytable import PrettyTable
 
 from santa_common import email, matchmaker
+from santa_common.draw import open_draw
 from santa_common.people import EVERYONE
 
 logging.basicConfig(
@@ -18,82 +18,154 @@ logging.basicConfig(
 )
 
 
-def _pprint_pairs(pairs):
-    my_table = PrettyTable()
+def _print_assignments(assignments):
+    table = PrettyTable(["ID", "Giver", "Receiver", "Status"])
+    for assignment in assignments:
+        giver = assignment.giver
+        addresses = ",".join([giver.email, *(giver.cc or [])])
+        table.add_row(
+            [
+                assignment.id,
+                f"{giver} <{addresses}>",
+                assignment.receiver,
+                assignment.status,
+            ]
+        )
+    print(table)
 
-    my_table.field_names = ["Giver", "Receiver"]
-    for my_pair in pairs:
-        giver, receiver = my_pair
 
-        emailed = [giver.email]
-        if giver.cc is not None:
-            emailed.extend(giver.cc)
-
-        emailed = ",".join(emailed)
-        my_table.add_row([f"{giver} <{emailed}>", receiver])
-
-    print(my_table)
-
-
-def send_email_from_pairs(pairs, sender_email):
+def _send_pending(saved, pending, sender_email):
     password = getpass.getpass(
         f"Type email password for '{sender_email}' and press enter:"
     )
-
-    # Create secure connection with server and send email
-    context = ssl.create_default_context()
-    with smtplib.SMTP_SSL("smtp.gmail.com", 465, context=context) as server:
-        logging.debug("Logging in as %s", sender_email)
+    with smtplib.SMTP_SSL(
+        "smtp.gmail.com", 465, context=ssl.create_default_context()
+    ) as server:
         server.login(sender_email, password)
+        for assignment in sorted(pending, key=lambda a: a.giver.household.address_1):
+            giver = assignment.giver
+            message = email.make_mime_message(
+                sender_email, giver, assignment.receiver
+            ).as_string()
 
-        for my_pair in sorted(pairs, key=lambda x: x[0].household.address_1):
-            giver, receiver = my_pair
-            logging.info(
-                f"{giver.first} {giver.last} -> {receiver}. Emailing <{giver.email}>"
-            )
-            message = email.make_mime_message(sender_email, giver, receiver)
-            server.sendmail(sender_email, giver.email, message.as_string())
+            # Once SMTP starts, a lost reply or process crash can hide acceptance.
+            saved.set_status(assignment.id, "uncertain")
+            try:
+                refused = server.sendmail(sender_email, giver.email, message)
+            except (
+                smtplib.SMTPRecipientsRefused,
+                smtplib.SMTPSenderRefused,
+                smtplib.SMTPDataError,
+                smtplib.SMTPHeloError,
+                smtplib.SMTPNotSupportedError,
+            ):
+                # An explicit rejection is safe to retry.
+                saved.set_status(assignment.id, "pending")
+                raise
+            except OSError:
+                logging.warning(
+                    "Delivery %s is uncertain. Review it before requeuing.",
+                    assignment.id,
+                )
+                raise
+
+            if refused:
+                raise smtplib.SMTPException(
+                    f"Delivery {assignment.id} has refusals and needs review."
+                )
+            saved.set_status(assignment.id, "confirmed")
+            logging.info("SMTP accepted assignment %s for %s.", assignment.id, giver)
 
 
-def main(send_emails, sender_email):
-    # TODO smarter way of getting people data than hardcoded objects
-    if not EVERYONE:
-        logging.error(
-            "EVERYONE tuple from 'common.people' module is empty. Populate it."
-        )
+def _resolve_uncertain(saved, assignments, assignment_id, status):
+    assignment = next((a for a in assignments if a.id == assignment_id), None)
+    if assignment is None or assignment.status != "uncertain":
+        raise ValueError(f"Assignment {assignment_id} must be uncertain to resolve it.")
+    saved.set_status(assignment_id, status)
+    logging.info(
+        "Assignment %s for %s is now %s.", assignment_id, assignment.giver, status
+    )
+
+
+def main(send_emails, sender_email=None, draw="default", *, confirm=None, retry=None):
+    reviewing = confirm is not None or retry is not None
+    try:
+        if reviewing and (send_emails or (confirm is not None and retry is not None)):
+            raise ValueError("Choose one of --send-emails, --confirm, or --retry.")
+        if not reviewing and not sender_email:
+            raise ValueError("Supply --sender-email for a preview or a send.")
+
+        with open_draw(draw, create=not reviewing) as saved:
+            assignments = saved.assignments()
+            if reviewing:
+                if confirm is not None:
+                    _resolve_uncertain(saved, assignments, confirm, "confirmed")
+                else:
+                    _resolve_uncertain(saved, assignments, retry, "pending")
+                return 0
+
+            if not assignments:
+                if not EVERYONE:
+                    raise ValueError(
+                        "Populate santa_common.people.EVERYONE to start a new draw."
+                    )
+                saved.save_pairs(matchmaker.make_pairs(EVERYONE))
+                assignments = saved.assignments()
+
+            _print_assignments(assignments)
+            held = [str(a.id) for a in assignments if a.status == "uncertain"]
+            if held:
+                logging.warning(
+                    "Review uncertain assignment(s) %s. Use --confirm ID after verifying receipt "
+                    "or --retry ID after verifying non-delivery.",
+                    ", ".join(held),
+                )
+            if not send_emails:
+                logging.info("Preview of saved draw '%s'.", draw)
+                return 0
+
+            pending = [a for a in assignments if a.status == "pending"]
+            if pending:
+                _send_pending(saved, pending, sender_email)
+            return 1 if held else 0
+    except (ValueError, OSError, sqlite3.Error) as error:
+        logging.error("%s", error)
         return 1
-
-    pairs = matchmaker.make_pairs(EVERYONE)
-    _pprint_pairs(pairs)
-
-    if send_emails:
-        logging.debug("Sending emails as <%s>", sender_email)
-        send_email_from_pairs(pairs, sender_email)
-    else:
-        logging.info("No emails were actually sent!")
-
-    return 0
 
 
 if __name__ == "__main__":
-    my_parser = argparse.ArgumentParser(
-        description="Assigns people random 'Secret Santa' giftees. By default the program doesn't actually send the "
-        "emails to prevent accidents. There's an arg for that!",
-        epilog="Merry Christmas!",
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "-e", "--sender-email", help="Gmail address used to send the assignments."
     )
-    my_parser.add_argument(
-        "-e",
-        "--sender-email",
-        required=True,
-        help="What email to use as the sender for the emails.",
+    parser.add_argument(
+        "--draw", default="default", help="Local draw name (default: default)."
     )
-    my_parser.add_argument(
-        "--send-emails",
-        action="store_true",
-        help="Actually sends the emails instead of outputting the dry-run of what would happen.",
+    actions = parser.add_mutually_exclusive_group()
+    actions.add_argument(
+        "--send-emails", action="store_true", help="Send pending assignments."
     )
-
-    args = my_parser.parse_args()
-
-    ret = main(args.send_emails, args.sender_email)
-    exit(ret)
+    actions.add_argument(
+        "--confirm",
+        type=int,
+        metavar="ID",
+        help="Mark a reviewed uncertain delivery confirmed.",
+    )
+    actions.add_argument(
+        "--retry",
+        type=int,
+        metavar="ID",
+        help="Queue a reviewed uncertain delivery for the next send.",
+    )
+    args = parser.parse_args()
+    if args.confirm is None and args.retry is None and not args.sender_email:
+        parser.error("--sender-email is required for a preview or a send")
+    raise SystemExit(
+        main(
+            args.send_emails,
+            args.sender_email,
+            args.draw,
+            confirm=args.confirm,
+            retry=args.retry,
+        )
+    )

@@ -1,12 +1,12 @@
 # Secret Santa
 
-This Python CLI draws one gift recipient per participant, excludes members of the giver’s household, and optionally emails each giver their assignment. Every invocation draws again. A live run after a preview can produce different assignments.
+This Python CLI draws one gift recipient per participant, excludes members of the giver’s household, and optionally emails each giver their assignment. The first preview or send saves a named draw. Later invocations reuse its roster, assignments, and delivery progress.
 
 ## Where to work
 
 - [secret_santa.py](secret_santa.py) owns argument parsing, orchestration, the printed assignment table, and Gmail delivery.
-- [santa_common/AGENTS.md](santa_common/AGENTS.md) covers the Python roster, household comparison, pairing retries, and email construction.
-- [test/AGENTS.md](test/AGENTS.md) covers the pytest fixtures, the email snapshot, and how to update it.
+- [santa_common/AGENTS.md](santa_common/AGENTS.md) covers the Python roster, matching, saved draw storage, and email construction.
+- [test/AGENTS.md](test/AGENTS.md) covers the interrupted-send regression test, pytest fixtures, and email snapshot.
 
 ## Setup and checks
 
@@ -22,6 +22,6 @@ Run `pre-commit run --all-files` for repository checks. [.pre-commit-config.yaml
 
 ## Previewing a draw
 
-Use `poetry run python secret_santa.py --sender-email sender@example.invalid` for a dry run. The sender argument is required even in preview mode. The checked-in `EVERYONE` roster is empty, so a fresh checkout logs an error and exits with status 1. With a populated roster, the preview prints names, giver contact details, and assignments. Use fictional data in examples and test output.
+Use `poetry run python secret_santa.py --sender-email sender@example.invalid` for a preview. A new draw requires a populated `EVERYONE` roster. The default name is `default` and `--draw NAME` selects a separate exchange. Keep the working directory consistent across runs because the private state lives in its Git-ignored `.secret-santa/` directory. Use fictional data in examples and test output.
 
-Reserve `--send-emails` for an explicitly requested live draw. It prompts for the sender’s password and sends through Gmail over SMTP SSL on port 465.
+Reserve `--send-emails` for an explicitly requested live draw. It sends pending assignments through Gmail over SMTP SSL on port 465. A lost SMTP reply can leave a message uncertain. Use the printed assignment ID and the offline review commands after checking its delivery. [Recovery instructions](README.md#recovering-an-interrupted-send)

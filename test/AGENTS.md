@@ -2,6 +2,10 @@
 
 Run `poetry run python -m pytest` from the repository root. [conftest.py](conftest.py) supplies fictional people and households, including a household with delivery notes and a child with a CC address.
 
+[test_delivery.py](test_delivery.py) exercises an SMTP disconnect after one confirmed send. The retry must use the original draw, skip the confirmed giver, hold the uncertain giver, and send the pending assignment. Run delivery tests in a temporary working directory to isolate their saved draws.
+
+[test_saved_draw.py](test_saved_draw.py) covers previewing in a separate process, using a saved roster, and resolving uncertain deliveries offline.
+
 [test_email.py](santa_common/test_email.py) passes a giver and a receiver with delivery notes to `make_email_content`. Its single Syrupy assertion compares the entire `plain` and `html` strings, including whitespace, with [test_email.ambr](santa_common/__snapshots__/test_email.ambr).
 
 ## Updating email copy

@@ -6,7 +6,7 @@ Participants cannot be assigned someone from their own household.
 
 ## Prerequisites
 
-* [python3.10+](https://www.python.org/downloads/)
+* [python3.10+](https://www.python.org/downloads/) with the standard library `sqlite3` module
 * [poetry](https://python-poetry.org/)
 
 ### Ubuntu
@@ -37,11 +37,33 @@ poetry shell
 python3 secret_santa.py --help
 ```
 
-1. Edit [santa_common/houses.py](santa_common/houses.py) and add some households.
-2. Edit [santa_common/people.py](santa_common/people.py) and add some people.
-3. Run the program, supplying required arguments.
-    * *By default it's just a dry-run of the pairings instead of actually sending emails.*
-4. Input your email password, when prompted, if `--send-emails` param was given
+To start a new exchange, define the households and populate the `EVERYONE` roster. [Households](santa_common/houses.py) · [People](santa_common/people.py)
+
+Run the preview from the directory you will use for the exchange. Replace the example sender with your Gmail address.
+
+```sh
+python3 secret_santa.py --draw family-2026 --sender-email sender@example.invalid
+```
+
+The first preview or send saves the roster and assignments under `.secret-santa/` in the current directory. This Git-ignored directory contains private contact details and gift assignments. Keep it for the duration of the exchange. Later runs with the same draw name reuse the saved roster, even if you edit the Python files. Omitting `--draw` uses the name `default`. Choose a fresh name for a new exchange.
+
+When ready to send, add `--send-emails` and enter the sender’s password when prompted.
+
+```sh
+python3 secret_santa.py --draw family-2026 --sender-email sender@example.invalid --send-emails
+```
+
+### Recovering an interrupted send
+
+Rerun the same send command to deliver the remaining **pending** assignments. It skips **confirmed** entries and holds **uncertain** entries for review. An uncertain entry means the sender lacks a recorded SMTP confirmation and the email may already have arrived. A send exits with status 1 while any entries still need review, even when it has delivered all pending assignments.
+
+Use the stable assignment ID in the preview table to resolve an uncertain delivery. Once you verify receipt for assignment 2, this command marks it confirmed.
+
+```sh
+python3 secret_santa.py --draw family-2026 --confirm 2
+```
+
+If you verify the email did not arrive, use `python3 secret_santa.py --draw family-2026 --retry 2` to queue it. Both review commands work offline. Queued messages go out on the next `--send-emails` run.
 
 -----
 -----

@@ -100,6 +100,9 @@ celerybeat.pid
 # SageMath parsed files
 *.sage.py
 
+# Private saved draws and delivery progress
+.secret-santa/
+
 # Environments
 .env
 .venv

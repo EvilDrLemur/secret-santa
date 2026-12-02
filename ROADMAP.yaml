@@ -1,15 +1,15 @@
 version: 1
 goal: Produce valid household-safe draws, deliver the same assignments reliably, and ship a tested, installable
   CLI.
-next_action: For row 1, write a regression test in which SMTP accepts the first message and disconnects
-  on the second. Use it to drive saving and resuming the draw.
+next_action: For row 2, reproduce the feasible 2–2–4 household case in a matching test, then replace the
+  greedy retries.
 items:
 - id: '1'
-  status: planned
+  status: done
   feature: Save each draw and resume interrupted delivery.
-  note: Use mocked SMTP to disconnect mid-send. Resume with the saved pairs, skip confirmed deliveries,
-    and flag any uncertain delivery for review before resending. A saved preview must yield the same recipients
-    when sent.
+  note: The first preview or send saves the draw and participant details. Retries skip confirmed deliveries,
+    hold uncertain ones for offline review, and send only pending assignments. Verified with mocked SMTP,
+    separate processes, and forced termination.
 - id: '2'
   status: planned
   feature: Make matching succeed for every feasible roster.
