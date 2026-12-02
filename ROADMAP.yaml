@@ -1,0 +1,48 @@
+version: 1
+goal: Produce valid household-safe draws, deliver the same assignments reliably, and ship a tested, installable
+  CLI.
+next_action: For row 1, write a regression test in which SMTP accepts the first message and disconnects
+  on the second. Use it to drive saving and resuming the draw.
+items:
+- id: '1'
+  status: planned
+  feature: Save each draw and resume interrupted delivery.
+  note: Use mocked SMTP to disconnect mid-send. Resume with the saved pairs, skip confirmed deliveries,
+    and flag any uncertain delivery for review before resending. A saved preview must yield the same recipients
+    when sent.
+- id: '2'
+  status: planned
+  feature: Make matching succeed for every feasible roster.
+  note: For household sizes 2, 2, and 4, every participant gives and receives once outside their household
+    across repeated draws. Reject an impossible split such as 5 and 3 with an actionable error.
+- id: '3'
+  status: planned
+  feature: Deliver copies to every configured CC address.
+  note: Verify the SMTP envelope for a giver with zero, one, and multiple CC addresses. Check that the
+    preview and MIME headers agree with the actual recipients.
+- id: '4'
+  status: planned
+  feature: Give households and participants stable IDs and validate the roster.
+  note: Changing delivery notes must preserve household membership. Reject repeated participant IDs before
+    drawing, and allow distinct participants to share a contact email.
+- id: '5'
+  status: planned
+  feature: Correct plain-text mailing labels and escape roster text in HTML.
+  note: Check that the plain-text surname has no stray dollar sign and that a note such as 'Use <porch>'
+    displays literally in HTML. Review both versions in the updated snapshot.
+- id: '6'
+  status: planned
+  feature: Move private roster data into a local JSON file.
+  note: Ship examples/roster.json with fictional participants, ignore the local private roster and saved
+    draw, and document the real input format. Run a dry draw from the example without editing Python.
+- id: '7'
+  status: planned
+  feature: Package the CLI, matching, rendering, and delivery under secret_santa/.
+  note: Keep the root launcher working, separate CLI orchestration from SMTP delivery, and update the
+    scoped agent guides. Build and install the wheel in a clean environment and run python -m secret_santa
+    --help outside the checkout.
+- id: '8'
+  status: planned
+  feature: Run behavior tests, repository checks, and the installed-wheel smoke test in CI.
+  note: Keep the email snapshot and run the matching, roster, delivery, and CLI regression tests introduced
+    with the fixes. Exercise sending through mocked SMTP.
