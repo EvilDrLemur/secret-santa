@@ -1,0 +1,51 @@
+{
+  "participants": [
+    {
+      "participant_id": "avery",
+      "first": "Avery",
+      "last": "Reed",
+      "email": "reed@example.invalid",
+      "household": {
+        "household_id": "elm",
+        "address_1": "10 Elm Lane",
+        "address_2": "Example Town",
+        "notes": "Use porch"
+      }
+    },
+    {
+      "participant_id": "blair",
+      "first": "Blair",
+      "last": "Reed",
+      "email": "reed@example.invalid",
+      "household": {
+        "household_id": "elm",
+        "address_1": "10 Elm Lane",
+        "address_2": "Example Town",
+        "notes": "Ring bell"
+      }
+    },
+    {
+      "participant_id": "cam",
+      "first": "Cam",
+      "last": "Park",
+      "email": "cam@example.invalid",
+      "cc": ["helper@example.invalid"],
+      "household": {
+        "household_id": "pine",
+        "address_1": "28 Pine Road",
+        "address_2": "Example Town"
+      }
+    },
+    {
+      "participant_id": "drew",
+      "first": "Drew",
+      "last": "Park",
+      "email": "drew@example.invalid",
+      "household": {
+        "household_id": "pine",
+        "address_1": "28 Pine Road",
+        "address_2": "Example Town"
+      }
+    }
+  ]
+}

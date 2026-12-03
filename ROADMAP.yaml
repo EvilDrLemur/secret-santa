@@ -1,8 +1,7 @@
 version: 1
 goal: Produce valid household-safe draws, deliver the same assignments reliably, and ship a tested, installable
   CLI.
-next_action: For row 4, add regression tests for household membership when delivery notes differ and for
-  duplicate participant IDs.
+next_action: For row 8, run the behavior suite, repository hooks, and installed-wheel smoke test in CI.
 items:
 - id: '1'
   status: done
@@ -23,26 +22,26 @@ items:
     agreement with the To and Cc headers for zero, one, and two copies. A partial refusal holds the assignment
     for review.
 - id: '4'
-  status: planned
+  status: done
   feature: Give households and participants stable IDs and validate the roster.
-  note: Changing delivery notes must preserve household membership. Reject repeated participant IDs before
-    drawing, and allow distinct participants to share a contact email.
+  note: Verified household exclusions with different delivery notes, duplicate-ID rejection, shared inboxes,
+    and preview, resume, and offline review of pre-ID saved draws.
 - id: '5'
-  status: planned
+  status: done
   feature: Correct plain-text mailing labels and escape roster text in HTML.
-  note: Check that the plain-text surname has no stray dollar sign and that a note such as 'Use <porch>'
-    displays literally in HTML. Review both versions in the updated snapshot.
+  note: Reviewed both email bodies in the updated snapshot. Verified the three-line mailing label, literal
+    roster punctuation, the $30 gift limit, and delivery notes when present or absent.
 - id: '6'
-  status: planned
+  status: done
   feature: Move private roster data into a local JSON file.
-  note: Ship examples/roster.json with fictional participants, ignore the local private roster and saved
-    draw, and document the real input format. Run a dry draw from the example without editing Python.
+  note: Two previews of examples/roster.json produced identical pending assignments for four fictional
+    participants. Verified new-draw input errors and saved-draw recovery after roster edits or deletion.
 - id: '7'
-  status: planned
+  status: done
   feature: Package the CLI, matching, rendering, and delivery under secret_santa/.
-  note: Keep the root launcher working, separate CLI orchestration from SMTP delivery, and update the
-    scoped agent guides. Build and install the wheel in a clean environment and run python -m secret_santa
-    --help outside the checkout.
+  note: Built the wheel and installed it in a clean Python 3.11 environment. Outside the checkout, module
+    help worked and the installed CLI reopened the root launcher's saved fictional draw after the roster
+    was removed.
 - id: '8'
   status: planned
   feature: Run behavior tests, repository checks, and the installed-wheel smoke test in CI.

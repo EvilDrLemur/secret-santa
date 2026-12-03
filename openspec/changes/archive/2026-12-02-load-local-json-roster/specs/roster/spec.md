@@ -1,0 +1,77 @@
+# Local JSON roster
+
+## ADDED Requirements
+
+### Requirement: Select a local roster for a new draw
+
+On the first preview or send for a draw name, the CLI SHALL load the roster from `roster.json` in the working directory or from the path supplied with `--roster PATH`. Relative paths SHALL resolve from the working directory.
+
+#### Scenario: Start an exchange with the default private roster
+
+- **GIVEN** the working directory contains a valid `roster.json` and the named draw is new
+- **WHEN** the organizer previews that draw without supplying `--roster`
+- **THEN** the CLI creates the draw from the participants in that file
+
+#### Scenario: Select a different roster
+
+- **GIVEN** the default roster and `exchanges/winter.json` contain different participants
+- **WHEN** the organizer starts a new draw with `--roster exchanges/winter.json`
+- **THEN** the CLI draws from the participants in `exchanges/winter.json`
+
+### Requirement: JSON participant and household fields
+
+The roster SHALL be a JSON object with an ordered `participants` array. Each participant SHALL have string fields `participant_id`, `first`, `last`, and `email`, and a `household` object with string fields `household_id`, `address_1`, and `address_2`. A participant’s optional `cc` is an array of email strings. A household’s optional `notes` is a string. Either optional field MAY be omitted or set to `null`.
+
+#### Scenario: Housemates share an inbox and retain individual delivery details
+
+- **GIVEN** the roster lists Avery and Blair with distinct participant IDs, the same household ID and email, and different delivery notes
+- **AND** the two other participants are in a second household, and one has a CC address
+- **WHEN** the CLI previews a new draw
+- **THEN** it lists all four givers in file order, pairs each with someone from the other household, and uses each recipient once
+- **AND** the saved roster preserves each person’s delivery note and the configured giver’s CC address
+
+### Requirement: Report unusable roster input before creating assignments
+
+For a new draw the CLI SHALL exit with an actionable error if the selected file is missing or unreadable, contains malformed JSON, or fails roster validation. It SHALL report the path and enough detail to locate the problem before saving assignments, requesting an email password, or contacting SMTP.
+
+#### Scenario: The selected file cannot be read or parsed
+
+- **WHEN** the organizer previews a new draw using a missing file or a file with malformed JSON
+- **THEN** the CLI reports which path failed and why, exits unsuccessfully, and creates no assignments
+
+#### Scenario: A participant field has the wrong type
+
+- **GIVEN** the second participant has a single string for `cc`
+- **WHEN** the organizer starts a new draw with email delivery enabled
+- **THEN** the error identifies the participant entry and explains that `cc` expects a list of email strings
+- **AND** the CLI exits before saving assignments, prompting for a password, or contacting SMTP
+
+### Requirement: Preview a fictional roster without editing Python
+
+The repository SHALL ship `examples/roster.json` with four fictional participants in two households and document how to preview it. Git SHALL ignore the default private roster at the repository root and the saved draw directory.
+
+#### Scenario: Run the documented dry draw twice
+
+- **GIVEN** a fresh checkout with no private roster and no draw named `example`
+- **WHEN** the organizer runs `poetry run python secret_santa.py --roster examples/roster.json --draw example --sender-email organizer@example.invalid` from the repository root
+- **THEN** the CLI saves and prints four pending cross-household assignments without a password prompt or SMTP connection
+- **WHEN** the organizer repeats the command from the same directory
+- **THEN** the CLI prints the same assignment numbers, pairs, and pending statuses
+
+### Requirement: Use saved assignments independently of the input file
+
+Once a named draw exists, the CLI SHALL use its saved roster, assignments, numbers, and delivery progress for preview, send, and offline review. Those operations SHALL work without opening or validating the default or explicitly supplied roster file.
+
+#### Scenario: Preview after the organizer edits the file
+
+- **GIVEN** an organizer has saved a draw and then changed participant names or contacts in its JSON file
+- **WHEN** the organizer previews the same draw again
+- **THEN** the table shows the original names, contacts, assignment numbers, pairs, and current delivery statuses
+
+#### Scenario: Resume delivery and review after the source disappears
+
+- **GIVEN** a draw has confirmed, uncertain, and pending assignments and its JSON file has been removed
+- **WHEN** the organizer resumes the named draw with `--send-emails`, even with `--roster` pointing to the missing file
+- **THEN** the CLI attempts only pending assignments using their saved recipients and contact details
+- **WHEN** the organizer uses `--confirm` or `--retry` on an uncertain assignment’s original number
+- **THEN** offline review records the decision in the saved draw without requiring the roster file or sending email

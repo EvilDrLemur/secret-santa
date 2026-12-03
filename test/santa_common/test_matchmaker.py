@@ -3,19 +3,33 @@ from random import Random
 
 import pytest
 
-from santa_common import matchmaker
-from santa_common.houses import Household
-from santa_common.people import Person
+from secret_santa import matchmaker
+from secret_santa.houses import Household
+from secret_santa.people import Person
+
+
+def test_different_notes_do_not_split_a_household():
+    roster = [
+        Person(
+            name, "Example", f"{name}@example.invalid",
+            Household("1 Elm St", "Town", note, household_id="elm"),
+            participant_id=name,
+        )
+        for name, note in [("Avery", "Use porch"), ("Blair", "Ring bell")]
+    ]
+    with pytest.raises(ValueError, match=r"2 participants and only 0 eligible"):
+        matchmaker.make_pairs(roster)
 
 
 def roster_for(household_numbers):
     households = {
-        number: Household(f"{number} Elm St", "Town")
+        number: Household(f"{number} Elm St", "Town", household_id=f"home-{number}")
         for number in set(household_numbers)
     }
     return tuple(
         Person(
-            f"Member {i}", "Example", f"member{i}@example.invalid", households[number]
+            f"Member {i}", "Example", f"member{i}@example.invalid", households[number],
+            participant_id=f"person-{i}",
         )
         for i, number in enumerate(household_numbers, start=1)
     )
@@ -51,3 +65,17 @@ def test_make_pairs_explains_impossible_five_three_household_split():
     assert "5" in message and "3" in message
     assert "household" in message and "outside" in message
     assert "add" in message or "reduce" in message
+
+
+@pytest.mark.parametrize("invalid", [None, "", "  ", " padded", "padded ", 17])
+@pytest.mark.parametrize("field", ["participant_id", "household_id"])
+def test_new_draw_rejects_invalid_id(field, invalid):
+    household_id = invalid if field == "household_id" else "elm"
+    participant_id = invalid if field == "participant_id" else "avery"
+    person = Person(
+        "Avery", "Example", "avery@example.invalid",
+        Household("1 Elm St", "Town", household_id=household_id),
+        participant_id=participant_id,
+    )
+    with pytest.raises(ValueError, match=f"Roster entry 1 .*{field}"):
+        matchmaker.make_pairs([person])

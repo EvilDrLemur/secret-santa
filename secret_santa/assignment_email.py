@@ -1,9 +1,8 @@
-"""
-Helps create email messages
-"""
+"""Render Secret Santa assignments and build their email messages."""
 import datetime
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
+from html import escape
 from typing import Dict
 
 from .people import Person
@@ -20,7 +19,7 @@ def make_email_content(giver: Person, receiver: Person) -> Dict[str, str]:
     We're going to bring the gifts in-person, but should you need to mail them...
     Their full address is: 
 
-    {receiver.first} ${receiver.last}
+    {receiver.first} {receiver.last}
     {receiver.household.address_1}
     {receiver.household.address_2}
     
@@ -35,18 +34,19 @@ def make_email_content(giver: Person, receiver: Person) -> Dict[str, str]:
         text += "\n\n" + receiver.household.notes
 
     # ----------------- HTML -----------------
+    recipient_first_html = escape(receiver.first)
     html = f"""\
     <html>
       <body>
-        <p>Hi, <b>{giver.first}</b>!<br><br>
+        <p>Hi, <b>{escape(giver.first)}</b>!<br><br>
         <h2>🎁 Who? 🎁</h2>
-        You've been assigned <b>{receiver.first}</b> ({receiver.email}) as your Secret Santa recipient. <br>
+        You've been assigned <b>{recipient_first_html}</b> ({escape(receiver.email)}) as your Secret Santa recipient. <br>
         We're going to bring the gifts in-person. Should you need to mail them, their full address is: <br>
         
         <blockquote>
-        <b>{receiver.first} {receiver.last}</b><br>
-        <b>{receiver.household.address_1}</b><br>
-        <b>{receiver.household.address_2}</b><br>
+        <b>{recipient_first_html} {escape(receiver.last)}</b><br>
+        <b>{escape(receiver.household.address_1)}</b><br>
+        <b>{escape(receiver.household.address_2)}</b><br>
         </blockquote>
         <h2>🎁 Details 🎁</h2>
         <ul>
@@ -58,7 +58,7 @@ def make_email_content(giver: Person, receiver: Person) -> Dict[str, str]:
     if receiver.household.notes is not None:
         html += (
             "<li><b><u>Special notes for this address:</u></b> "
-            + receiver.household.notes
+            + escape(receiver.household.notes)
             + "</li>"
         )
     html += "</ul><br>🎄 Merry Christmas! 🎄</p></body></html>"
