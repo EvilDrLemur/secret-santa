@@ -1,11 +1,11 @@
-from contextlib import nullcontext, suppress
+from contextlib import nullcontext
 from email import message_from_string, policy
 from smtplib import SMTPServerDisconnected
 from unittest.mock import Mock
 
-import secret_santa
-from santa_common.houses import Household
-from santa_common.people import Person
+from secret_santa import delivery, main, matchmaker
+from secret_santa.houses import Household
+from secret_santa.people import Person
 
 
 def attempted_messages(connection):
@@ -15,38 +15,39 @@ def attempted_messages(connection):
     ]
 
 
-def test_interrupted_send_resumes_the_original_draw(monkeypatch, tmp_path):
-    monkeypatch.chdir(tmp_path)
+def test_interrupted_send_resumes_the_original_draw(monkeypatch, write_roster):
     roster = tuple(
         Person(
-            name, "Example", f"{name}@example.invalid", Household(f"{name} St", "Town")
+            name, "Example", f"{name}@example.invalid",
+            Household(f"{name} St", "Town", household_id=f"home-{name}"),
+            participant_id=f"person-{name}",
         )
         for name in ("Ada", "Ben", "Cy")
     )
+    path = write_roster(roster, "winter.json")
     ada, ben, cy = roster
     original = [(ada, ben), (ben, cy), (cy, ada)]
     redraw = [(ada, cy), (ben, ada), (cy, ben)]
     make_pairs = Mock(side_effect=[original, redraw])
-    monkeypatch.setattr(secret_santa, "EVERYONE", roster)
-    monkeypatch.setattr(secret_santa.matchmaker, "make_pairs", make_pairs)
-    monkeypatch.setattr(secret_santa.getpass, "getpass", lambda prompt: "test-password")
+    monkeypatch.setattr(matchmaker, "make_pairs", make_pairs)
+    monkeypatch.setattr(delivery.getpass, "getpass", lambda prompt: "test-password")
 
-    interrupted = Mock(spec=secret_santa.smtplib.SMTP_SSL)
+    interrupted = Mock(spec=delivery.smtplib.SMTP_SSL)
     interrupted.sendmail.side_effect = [{}, SMTPServerDisconnected("lost reply")]
-    resumed = Mock(spec=secret_santa.smtplib.SMTP_SSL)
+    resumed = Mock(spec=delivery.smtplib.SMTP_SSL)
     resumed.sendmail.return_value = {}
     smtp = Mock(side_effect=[nullcontext(interrupted), nullcontext(resumed)])
-    monkeypatch.setattr(secret_santa.smtplib, "SMTP_SSL", smtp)
+    monkeypatch.setattr(delivery.smtplib, "SMTP_SSL", smtp)
 
     sender = "organizer@example.invalid"
-    with suppress(SMTPServerDisconnected):
-        secret_santa.main(send_emails=True, sender_email=sender)
+    assert main(True, sender, roster_path=path) == 1
     assert [msg["To"] for msg in attempted_messages(interrupted)] == [
         ada.email,
         ben.email,
     ]
 
-    secret_santa.main(send_emails=True, sender_email=sender)
+    path.unlink()
+    assert main(True, sender, roster_path=path) == 1
     messages = attempted_messages(resumed)
     # Ada was accepted, Ben's outcome is unknown, and Cy was never attempted.
     assert [msg["To"] for msg in messages] == [cy.email]

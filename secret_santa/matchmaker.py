@@ -4,7 +4,7 @@ import random
 from collections import defaultdict
 from collections.abc import Sequence
 
-from .people import Person
+from .people import Person, valid_roster_id
 
 
 def make_pairs(all_people: Sequence[Person]) -> list[tuple[Person, Person]]:
@@ -13,8 +13,25 @@ def make_pairs(all_people: Sequence[Person]) -> list[tuple[Person, Person]]:
         raise ValueError("Add participants to the roster before drawing names.")
 
     members_by_household = defaultdict(list)
+    participant_ids = set()
     for index, person in enumerate(all_people):
-        members_by_household[person.household].append(index)
+        participant_id = person.participant_id
+        household_id = person.household.household_id
+        for field, value in (
+            ("participant_id", participant_id),
+            ("household_id", household_id),
+        ):
+            if not valid_roster_id(value):
+                raise ValueError(
+                    f"Roster entry {index + 1} ({person}) needs a valid {field}. "
+                    "Use a nonempty string without surrounding whitespace."
+                )
+        if participant_id in participant_ids:
+            raise ValueError(
+                f"Duplicate participant_id {participant_id!r} at roster entry {index + 1}."
+            )
+        participant_ids.add(participant_id)
+        members_by_household[household_id].append(index)
 
     households = list(members_by_household.values())
     largest = max(len(members) for members in households)

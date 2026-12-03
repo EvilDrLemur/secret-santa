@@ -3,15 +3,15 @@
     'html': '''
           <html>
             <body>
-              <p>Hi, <b>Simple</b>!<br><br>
+              <p>Hi, <b>Jo &amp; Sam</b>!<br><br>
               <h2>🎁 Who? 🎁</h2>
-              You've been assigned <b>Parent</b> (fakeEmail@fakeEmailsRus.com) as your Secret Santa recipient. <br>
+              You've been assigned <b>Blair &lt;Bee&gt;</b> (blair&amp;bee@example.invalid) as your Secret Santa recipient. <br>
               We're going to bring the gifts in-person. Should you need to mail them, their full address is: <br>
               
               <blockquote>
-              <b>Parent Person</b><br>
-              <b>1111 Robot Lane</b><br>
-              <b>Epcot, FL 99999</b><br>
+              <b>Blair &lt;Bee&gt; O&#x27;Neil</b><br>
+              <b>14 Elm &amp; Oak Lane</b><br>
+              <b>Unit &quot;West&quot; &lt;4&gt;</b><br>
               </blockquote>
               <h2>🎁 Details 🎁</h2>
               <ul>
@@ -19,19 +19,19 @@
               <li>We can start a big email thread with peoples' wish lists separately</li>
               <li>This is secret, don't spill who was assigned to you! 🙊</li>
               <li>If shipping, double check shipping information before you send your gift.</li>
-          <li><b><u>Special notes for this address:</u></b> Some Amazon companies won't ship to a PO box, so the gifter may need to use the Amazon store that's downtown for pickups.</li></ul><br>🎄 Merry Christmas! 🎄</p></body></html>
+          <li><b><u>Special notes for this address:</u></b> Use &lt;porch&gt; &amp; ring</li></ul><br>🎄 Merry Christmas! 🎄</p></body></html>
     ''',
     'plain': '''
       
-          Hi, Simple!
+          Hi, Jo & Sam!
       
-          You've been assigned Parent as your secret-Santa recipient.
+          You've been assigned Blair <Bee> as your secret-Santa recipient.
           We're going to bring the gifts in-person, but should you need to mail them...
           Their full address is: 
       
-          Parent $Person
-          1111 Robot Lane
-          Epcot, FL 99999
+          Blair <Bee> O'Neil
+          14 Elm & Oak Lane
+          Unit "West" <4>
           
           Remember the price limit is $30!
           We can start a big email thread with peoples' wish lists separately.
@@ -41,7 +41,7 @@
           Merry Christmas!
           
       
-      Some Amazon companies won't ship to a PO box, so the gifter may need to use the Amazon store that's downtown for pickups.
+      Use <porch> & ring
     ''',
   })
 # ---

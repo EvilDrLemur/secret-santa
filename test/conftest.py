@@ -1,10 +1,29 @@
 """
 Common test fixtures.
 """
+import json
+from dataclasses import asdict
+
 import pytest
 
-from santa_common.people import Person
-from santa_common.houses import Household
+from secret_santa.people import Person
+from secret_santa.houses import Household
+
+
+@pytest.fixture
+def write_roster(monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+
+    def write(people, filename="roster.json"):
+        path = tmp_path / filename
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(
+            json.dumps({"participants": [asdict(person) for person in people]}),
+            encoding="utf-8",
+        )
+        return path
+
+    return write
 
 
 @pytest.fixture

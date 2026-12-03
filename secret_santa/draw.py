@@ -6,11 +6,11 @@ import re
 import sqlite3
 import tempfile
 from contextlib import closing, contextmanager
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from pathlib import Path
 
 from .houses import Household
-from .people import Person
+from .people import Person, valid_roster_id
 
 
 @dataclass(frozen=True)
@@ -21,29 +21,30 @@ class Assignment:
     status: str
 
 
+def _validate_snapshot_ids(person):
+    if not (
+        valid_roster_id(person.participant_id)
+        and valid_roster_id(person.household.household_id)
+    ):
+        raise ValueError("Invalid roster IDs in the saved draw.")
+
+
 def _pack(person):
-    return json.dumps(
-        {
-            "first": person.first,
-            "last": person.last,
-            "email": person.email,
-            "cc": person.cc,
-            "household": {
-                "address_1": person.household.address_1,
-                "address_2": person.household.address_2,
-                "notes": person.household.notes,
-            },
-        }
-    )
+    _validate_snapshot_ids(person)
+    return json.dumps(asdict(person))
 
 
 def _unpack(encoded):
     try:
         fields = json.loads(encoded)
-        home = Household(**fields.pop("household"))
+        home_fields = fields.pop("household")
+        home = Household(**home_fields)
         person = Person(household=home, **fields)
     except (KeyError, TypeError, ValueError, AttributeError) as exc:
         raise ValueError("Invalid participant in the saved draw.") from exc
+    # Only original-format snapshots can omit both IDs.
+    if "participant_id" in fields or "household_id" in home_fields:
+        _validate_snapshot_ids(person)
     text = (person.first, person.last, person.email, home.address_1, home.address_2)
     if home.notes is not None:
         text += (home.notes,)

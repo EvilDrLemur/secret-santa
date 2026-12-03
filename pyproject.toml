@@ -2,6 +2,8 @@
 authors = ["EvilDrLemur"]
 description = "Lets groups of people play Secret Santa."
 name = "secret-santa"
+packages = [{ include = "secret_santa" }]
+exclude = ["secret_santa/AGENTS.md"]
 license = "GNU GPLv3"
 readme = "README.md"
 repository = "https://github.com/EvilDrLemur/secret-santa"

@@ -100,7 +100,8 @@ celerybeat.pid
 # SageMath parsed files
 *.sage.py
 
-# Private saved draws and delivery progress
+# Private roster, saved draws and delivery progress
+/roster.json
 .secret-santa/
 
 # Environments
