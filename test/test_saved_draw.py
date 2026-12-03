@@ -131,6 +131,13 @@ def cli_preview(draw, *options, launcher=(ROOT_LAUNCHER,)):
     return preview_rows(result.stdout)
 
 
+def test_module_help_from_package_source_directory(monkeypatch):
+    monkeypatch.chdir(ROOT_LAUNCHER.parent / "secret_santa")
+    result = run_cli("-m", "secret_santa", "--help")
+    result.check_returncode()
+    assert "--roster PATH" in result.stdout
+
+
 def test_both_launchers_select_a_roster_and_reopen_each_others_draw(
     roster, write_roster
 ):

@@ -16,6 +16,12 @@ Installing the project wheel with its declared dependencies SHALL make `python -
 - **THEN** the command exits successfully and lists the draw, roster, sender, send, and offline review options
 - **AND** it requires no roster and creates no draw
 
+#### Scenario: Build with private exchange data in the package directory
+
+- **GIVEN** the package directory contains a local roster and saved draw data
+- **WHEN** the organizer builds a wheel
+- **THEN** the wheel contains only the runtime Python modules and distribution metadata
+
 ### Requirement: Share the CLI and exchange data between launchers
 
 The root `secret_santa.py` launcher and the installed module SHALL support the same options and exit behavior. Both SHALL resolve relative roster paths and named draw state from the working directory.

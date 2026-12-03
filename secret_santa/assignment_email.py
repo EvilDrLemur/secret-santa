@@ -1,6 +1,4 @@
-"""
-Helps create email messages
-"""
+"""Render Secret Santa assignments and build their email messages."""
 import datetime
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText

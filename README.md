@@ -51,7 +51,7 @@ The first run prints and saves four pending assignments without asking for a pas
 
 ### Prepare your own roster
 
-Copy the [example roster](examples/roster.json) into your exchange directory as `roster.json` and fill in the participants. If you use the repository root for your exchange, Git ignores this private file. To use another file, pass `--roster PATH`. The default file and relative paths are resolved from your working directory.
+Copy the [fictional example](examples/roster.json) into your exchange directory as `roster.json`, then edit the copy. Git ignores files named `roster.json` throughout this checkout. The tracked example at `examples/roster.json` is the sole exception. For a differently named private file inside the checkout, keep it in the ignored `.secret-santa/` directory and pass its path, for example `--roster .secret-santa/winter.json`. Relative paths resolve from your working directory.
 
 The file is a UTF-8 JSON object containing a `participants` array in the order you want givers to appear in the preview.
 
@@ -99,14 +99,14 @@ After upgrading, you can preview, resume, or review a draw saved before roster I
 From the repository root, build the wheel, install it in a fresh virtual environment, and check the installed CLI from a temporary directory. Its help should list `--roster`, `--draw`, `--send-emails`, `--confirm`, and `--retry`.
 
 ```sh
-poetry build --format wheel
-wheel="$PWD/dist/secret_santa-$(poetry version --short)-py3-none-any.whl"
-smoke_dir=$(mktemp -d)
-poetry run python -m venv "$smoke_dir/.venv"
 (
-  cd "$smoke_dir" || exit 1
-  .venv/bin/python -m pip install "$wheel"
-  .venv/bin/python -m secret_santa --help
+  set -eu
+  smoke_dir=$(mktemp -d)
+  poetry build --format wheel --output "$smoke_dir/dist"
+  poetry run python -m venv "$smoke_dir/.venv"
+  cd "$smoke_dir"
+  .venv/bin/python -I -m pip install dist/*.whl
+  .venv/bin/python -I -m secret_santa --help
 )
 ```
 

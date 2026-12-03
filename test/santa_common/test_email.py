@@ -1,6 +1,6 @@
 import pytest
 
-from secret_santa.email import make_email_content
+from secret_santa.assignment_email import make_email_content
 from secret_santa.houses import Household
 from secret_santa.people import Person
 

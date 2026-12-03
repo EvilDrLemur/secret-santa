@@ -31,6 +31,6 @@ Run the fictional preview from the repository root.
 poetry run python secret_santa.py --roster examples/roster.json --draw example --sender-email organizer@example.invalid
 ```
 
-A new draw reads `roster.json` from the working directory by default. The root private roster is Git-ignored. The default draw name is `default` and `--draw NAME` selects a separate exchange. Keep the same working directory across runs. A saved draw uses the roster, assignments, and progress in its Git-ignored `.secret-santa/` directory, even if the original JSON is missing. Use fictional data in examples and test output.
+A new draw reads `roster.json` from the working directory by default. Git ignores that filename throughout the checkout except for the tracked fictional `examples/roster.json`. Keep differently named private rosters under the ignored `.secret-santa/` directory when working in the checkout. The default draw name is `default` and `--draw NAME` selects a separate exchange. Keep the same working directory across runs. A saved draw uses the roster, assignments, and progress in its Git-ignored `.secret-santa/` directory, even if the original JSON is missing. Use fictional data in examples and test output.
 
 Reserve `--send-emails` for an explicitly requested live draw. It sends pending assignments through Gmail over SMTP SSL on port 465. A lost SMTP reply can leave a message uncertain. Use the printed assignment ID and the offline review commands after checking its delivery. [Recovery instructions](README.md#recovering-an-interrupted-send)

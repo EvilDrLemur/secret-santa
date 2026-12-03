@@ -101,7 +101,7 @@ For a new draw the CLI SHALL exit with an actionable error if the selected file 
 
 ### Requirement: Preview a fictional roster without editing Python
 
-The repository SHALL ship `examples/roster.json` with four fictional participants in two households and document how to preview it. Git SHALL ignore the default private roster at the repository root and the saved draw directory.
+The repository SHALL ship `examples/roster.json` with four fictional participants in two households and document how to preview it. Git SHALL ignore every other file named `roster.json` in the checkout and the saved draw directory.
 
 #### Scenario: Run the documented dry draw twice
 

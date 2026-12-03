@@ -5,7 +5,7 @@ import logging
 import smtplib
 import ssl
 
-from .email import make_mime_message
+from .assignment_email import make_mime_message
 
 
 def delivery_addresses(giver):

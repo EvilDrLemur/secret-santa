@@ -101,7 +101,8 @@ celerybeat.pid
 *.sage.py
 
 # Private roster, saved draws and delivery progress
-/roster.json
+roster.json
+!/examples/roster.json
 .secret-santa/
 
 # Environments

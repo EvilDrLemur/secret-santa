@@ -22,7 +22,7 @@ Givers and receivers are grouped in the same shuffled household order. Each side
 
 ## Email
 
-[email.py](email.py) builds the message in two stages. `make_email_content` returns `plain` and `html` strings, both of which include the receiver’s delivery notes when present. For changes to the gift instructions, edit both versions and follow the [snapshot update instructions](../test/AGENTS.md). `make_mime_message` sets the headers and attaches the plain part first and HTML second as `multipart/alternative`.
+[assignment_email.py](assignment_email.py) builds the message in two stages. `make_email_content` returns `plain` and `html` strings, both of which include the receiver’s delivery notes when present. For changes to the gift instructions, edit both versions and follow the [snapshot update instructions](../test/AGENTS.md). `make_mime_message` sets the headers and attaches the plain part first and HTML second as `multipart/alternative`.
 
 ## Delivery
 
