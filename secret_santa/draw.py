@@ -13,6 +13,10 @@ from .houses import Household
 from .people import Person, valid_excluded_recipient_ids, valid_roster_id
 
 
+GIFT_IDEAS_COLUMN = """gift_ideas_status TEXT NOT NULL DEFAULT 'pending'
+    CHECK(gift_ideas_status IN ('pending', 'uncertain', 'confirmed'))"""
+
+
 @dataclass(frozen=True)
 class Assignment:
     id: int
@@ -72,20 +76,20 @@ def _read_assignments(db):
     return result
 
 
-def _has_delivery_flag(db):
+def _has_draw_column(db, name):
     columns = db.execute("PRAGMA table_info(draw)")
-    return any(column[1] == "delivery_started" for column in columns)
+    return any(column[1] == name for column in columns)
 
 
 def _ensure_delivery_flag(db):
-    if not _has_delivery_flag(db):
+    if not _has_draw_column(db, "delivery_started"):
         db.execute("ALTER TABLE draw ADD COLUMN delivery_started INTEGER NOT NULL DEFAULT 0")
 
 
 def _can_reroll(db, assignments, db_file):
     if any(a.status != "pending" or a.giver.participant_id is None for a in assignments):
         return False
-    if _has_delivery_flag(db):
+    if _has_draw_column(db, "delivery_started"):
         return db.execute("SELECT delivery_started FROM draw").fetchone() == (0,)
     # Older versions created a rollback-journal database in one transaction.
     # A later write could have requeued an attempted delivery. Only accept the
@@ -103,6 +107,29 @@ class Draw:
             return []
         with closing(sqlite3.connect(self.path)) as db:
             return _read_assignments(db)
+
+    def gift_ideas_status(self):
+        if not self.path.exists():
+            raise ValueError("No saved draw for the gift-ideas thread.")
+        with closing(sqlite3.connect(self.path)) as db:
+            if not _has_draw_column(db, "gift_ideas_status"):
+                return "pending"
+            (status,) = db.execute("SELECT gift_ideas_status FROM draw").fetchone()
+            return status
+
+    def set_gift_ideas_status(self, status):
+        with self.path.open("rb") as db_file, closing(sqlite3.connect(self.path)) as db, db:
+            db.execute("PRAGMA synchronous = EXTRA")
+            db.execute("BEGIN IMMEDIATE")
+            if not _has_draw_column(db, "gift_ideas_status"):
+                if not _has_draw_column(db, "delivery_started"):
+                    # Preserve the old file's reroll eligibility before changing
+                    # the SQLite header that older draws rely on for that check.
+                    eligible = _can_reroll(db, _read_assignments(db), db_file)
+                    _ensure_delivery_flag(db)
+                    db.execute("UPDATE draw SET delivery_started = ?", (not eligible,))
+                db.execute(f"ALTER TABLE draw ADD COLUMN {GIFT_IDEAS_COLUMN}")
+            db.execute("UPDATE draw SET gift_ideas_status = ?", (status,))
 
     def can_reroll(self):
         if not self.path.exists():
@@ -156,7 +183,11 @@ class Draw:
                 db.execute("PRAGMA synchronous = FULL")
                 db.execute("BEGIN")
                 db.execute(
-                    "CREATE TABLE draw (count INTEGER NOT NULL, delivery_started INTEGER NOT NULL DEFAULT 0)"
+                    f"""CREATE TABLE draw (
+                        count INTEGER NOT NULL,
+                        delivery_started INTEGER NOT NULL DEFAULT 0,
+                        {GIFT_IDEAS_COLUMN}
+                    )"""
                 )
                 db.execute("INSERT INTO draw (count) VALUES (?)", (len(rows),))
                 db.execute(

@@ -86,6 +86,18 @@ Rerolls are available before the first email delivery attempt. Once delivery sta
 python -m secret_santa --draw family-2026 --sender-email sender@example.invalid --send-emails
 ```
 
+### Start the gift-ideas thread
+
+Use the same draw name and working directory as the invitations. Substitute your Gmail address for the example sender.
+
+```sh
+python -m secret_santa --draw family-2026 --sender-email sender@example.invalid --send-gift-ideas
+```
+
+Review the recipients, subject, and message at the prompt. Press Enter to finish the preview or type `y` to send one group email. It asks everyone to use **Reply All** to share gifts they would like within the $30 limit. Participants appear in To and additional roster contacts in Cc, with each inbox listed once. The group message keeps the pairings private.
+
+The draw records when the group email has been sent. If delivery is uncertain, check the sender's Sent folder and verify receipt. Use `--draw family-2026 --confirm gift-ideas` to record receipt, or `--draw family-2026 --retry gift-ideas` if the email never arrived. A retry goes to the full group the next time you approve `--send-gift-ideas`, including anyone who received the first attempt.
+
 ### Recovering an interrupted send
 
 Rerun the same send command to deliver the remaining **pending** assignments. It skips **confirmed** entries and holds **uncertain** entries for review. An uncertain entry means the sender lacks a recorded SMTP confirmation and the email may already have arrived. A send exits with status 1 while any entries still need review, even when it has delivered all pending assignments.

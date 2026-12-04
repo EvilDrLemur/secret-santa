@@ -139,3 +139,24 @@ def test_pre_id_draw_remains_readable_without_reroll(tmp_path, people):
     saved = old_draw(tmp_path, people, stable_ids=False)
     assert not saved.can_reroll()
     assert len(saved.assignments()) == 3
+
+
+@pytest.mark.parametrize("stable_ids,requeued", [(True, False), (True, True), (False, False)])
+def test_group_delivery_preserves_older_draw_reroll_history(tmp_path, people, stable_ids, requeued):
+    saved = old_draw(tmp_path, people, stable_ids=stable_ids)
+    if requeued:
+        with closing(sqlite3.connect(saved.path)) as db, db:
+            db.execute("UPDATE assignments SET status = 'uncertain' WHERE id = 1")
+            db.commit()
+            db.execute("UPDATE assignments SET status = 'pending' WHERE id = 1")
+
+    before = saved.assignments()
+    eligible = stable_ids and not requeued
+    assert saved.can_reroll() == eligible
+    assert saved.gift_ideas_status() == "pending"
+    for status in ("uncertain", "confirmed"):
+        saved.set_gift_ideas_status(status)
+        reopened = Draw(saved.path)
+        assert reopened.gift_ideas_status() == status
+        assert reopened.can_reroll() == eligible
+        assert reopened.assignments() == before

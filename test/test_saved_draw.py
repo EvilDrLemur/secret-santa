@@ -13,6 +13,7 @@ from unittest.mock import Mock
 import pytest
 
 from secret_santa import delivery, main
+from secret_santa.cli import run_cli as run_in_process
 from secret_santa.draw import Draw
 from secret_santa.houses import Household
 from secret_santa.people import Person
@@ -259,6 +260,47 @@ def test_saved_preview_survives_restart_and_missing_roster(roster, smtp, approva
     connect.assert_called_once()
     approval.assert_called_once()
     assert server.sendmail.call_count == 2
+
+
+def test_start_one_group_thread_after_invitations(roster, smtp, approval, capsys, tmp_path):
+    connect, server = smtp
+    assert main(True, SENDER) == 0
+    (tmp_path / "roster.json").unlink()
+    capsys.readouterr()
+    server.sendmail.reset_mock()
+    command = ["--send-gift-ideas", "--sender-email", SENDER]
+
+    approval.return_value = ""
+    assert run_in_process(command) == 0
+    preview = capsys.readouterr().out
+    assert all(person.email in preview for person in roster)
+    assert "reply all" in preview.lower()
+    assert "Receiver" not in preview
+    connect.assert_called_once()  # Only the earlier invitation batch connected.
+
+    approval.return_value = "yes"
+    assert run_in_process(command) == 0
+    assert run_in_process(command) == 0
+    server.sendmail.assert_called_once()
+    assert server.sendmail.call_args.args[1] == [person.email for person in roster]
+    assert connect.call_count == 2
+
+
+@pytest.mark.parametrize("decision", ["confirm", "retry"])
+def test_resolve_uncertain_group_email_offline(roster, smtp, decision, tmp_path):
+    connect, server = smtp
+    command = ["--send-gift-ideas", "--sender-email", SENDER]
+    server.sendmail.side_effect = SMTPServerDisconnected("lost reply")
+    assert run_in_process(command) == 1
+    assert run_in_process(command) == 1
+    assert run_in_process([f"--{decision}", "gift-ideas"]) == 0
+    connect.assert_called_once()
+    server.sendmail.side_effect = None
+    assert run_in_process(command) == 0
+    assert server.sendmail.call_count == (2 if decision == "retry" else 1)
+    saved = Draw(tmp_path / ".secret-santa" / "draw-default.sqlite3")
+    assert all(a.status == "pending" for a in saved.assignments())
+    assert saved.can_reroll()
 
 
 @pytest.mark.parametrize(
