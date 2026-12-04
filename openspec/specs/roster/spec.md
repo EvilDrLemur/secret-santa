@@ -131,10 +131,19 @@ Once a named draw exists, the CLI SHALL use its saved roster, assignments, numbe
 
 ### Requirement: Confirm a pending batch before delivery
 
-On each `--send-emails` run, the CLI SHALL show all assignments and delivery addresses. If any assignments are pending, it SHALL prompt once for approval of that batch before requesting the sender’s password or connecting to SMTP. Only `y` or `yes`, case-insensitive, SHALL authorize delivery.
+On each `--send-emails` run, the CLI SHALL show all saved assignments and delivery addresses. If any assignments are pending, it SHALL prompt for approval of the displayed batch before requesting the sender’s password or connecting to SMTP. Only `y` or `yes`, case-insensitive, SHALL authorize delivery.
 
 #### Scenario: Decline the first send and reopen the draw
 
-- **WHEN** the organizer uses `--send-emails` on a new draw and presses Enter or gives any other nonaffirmative reply
+- **WHEN** the organizer uses `--send-emails` on a new draw and presses Enter or chooses `n`
 - **THEN** the CLI stops before requesting a password or connecting to SMTP
 - **AND** reopening the named draw shows the same assignments, all still pending
+
+#### Scenario: Reroll before sending
+
+- **GIVEN** a rerollable saved draw is open for review
+- **WHEN** the organizer enters `r` or `reroll`
+- **THEN** the CLI saves a different valid pairing if one exists and shows it before prompting again
+- **AND** if only the displayed draw is possible, the CLI explains this and offers send or exit
+- **AND** rerolling uses the saved roster and contacts, including each giver’s exclusions
+- **AND** after the first delivery attempt, the CLI preserves the pairings even if all deliveries later return to pending

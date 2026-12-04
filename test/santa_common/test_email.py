@@ -68,12 +68,13 @@ def test_recipient_without_address_gets_in_person_instructions(assignment):
 
     bodies = make_email_content(giver, receiver)
 
-    assert "bring your gift for Blair <Bee> O'Neil to the exchange" in bodies["plain"]
-    assert "bring your gift for Blair &lt;Bee&gt; O&#x27;Neil to the exchange" in bodies["html"]
     assert "Meet by <door>" in bodies["plain"]
     assert "Meet by &lt;door&gt;" in bodies["html"]
     assert "<blockquote>" not in bodies["html"]
     for body in bodies.values():
+        assert "We're going to bring the gifts in-person." in body
+        assert body.count("Blair") == 1
+        assert "should you need to mail" not in body.lower()
         assert "$30" in body
         assert "address" not in body
         assert "If shipping" not in body

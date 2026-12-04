@@ -3,6 +3,7 @@
 import random
 from collections import defaultdict, deque
 from collections.abc import Sequence
+from graphlib import CycleError, TopologicalSorter
 
 from .people import Person, valid_excluded_recipient_ids, valid_roster_id
 
@@ -30,7 +31,7 @@ def _assign_recipient(start, choices, giver_by_receiver):
     )
 
 
-def _pairs_with_exclusions(people, participant_ids):
+def _recipient_choices(people, participant_ids):
     choices = {}
     for giver in people:
         excluded = set(giver.excluded_recipient_ids or ())
@@ -46,7 +47,11 @@ def _pairs_with_exclusions(people, participant_ids):
             and receiver.participant_id not in excluded
         ]
         random.shuffle(choices[giver])
+    return choices
 
+
+def _pairs_with_exclusions(people, participant_ids):
+    choices = _recipient_choices(people, participant_ids)
     giver_order = list(people)
     random.shuffle(giver_order)
     giver_by_receiver = {}
@@ -118,3 +123,35 @@ def make_pairs(all_people: Sequence[Person]) -> list[tuple[Person, Person]]:
         receiver_index = receiver_order[(position + offset) % len(all_people)]
         receivers[giver_index] = all_people[receiver_index]
     return list(zip(all_people, receivers))
+
+
+def reroll_pairs(
+    current_pairs: Sequence[tuple[Person, Person]],
+) -> list[tuple[Person, Person]] | None:
+    """Return a different valid draw in the same giver order, or None if it is unique."""
+    people = [giver for giver, _ in current_pairs]
+    fresh = make_pairs(people)
+    if fresh != list(current_pairs):
+        return fresh
+
+    # A different complete draw exists exactly when a cycle of givers can
+    # each take the current recipient of the next giver in that cycle.
+    original = dict(current_pairs)
+    owners = {receiver: giver for giver, receiver in current_pairs}
+    choices = _recipient_choices(people, {person.participant_id for person in people})
+    exchanges = TopologicalSorter()
+    for giver, receivers in choices.items():
+        for receiver in receivers:
+            owner = owners[receiver]
+            if owner != giver:
+                exchanges.add(owner, giver)  # giver -> owner
+
+    try:
+        exchanges.prepare()
+    except CycleError as error:
+        cycle = error.args[1]  # graphlib includes the starting giver again at the end.
+        replacement = original.copy()
+        for giver, next_giver in zip(cycle, cycle[1:]):
+            replacement[giver] = original[next_giver]
+        return [(giver, replacement[giver]) for giver in people]
+    return None

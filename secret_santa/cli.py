@@ -31,16 +31,39 @@ def _print_assignments(assignments):
     print(table)
 
 
-def _approve_send(draw, sender_email, pending_count):
-    try:
-        answer = input(
-            f"Send pending emails for draw '{draw}' from {sender_email} "
-            f"({pending_count} total)? [y/N] "
-        )
-    except (EOFError, KeyboardInterrupt):
-        print()
-        return False
-    return answer.strip().lower() in {"y", "yes"}
+def _review_pending(saved, assignments, draw, sender_email):
+    pending = [a for a in assignments if a.status == "pending"]
+    if not pending:
+        return
+    can_reroll = saved.can_reroll()
+    while True:
+        choices = "[y] send / "
+        if can_reroll:
+            choices += "[r] reroll / "
+        try:
+            answer = input(
+                f"Send pending emails for draw '{draw}' from {sender_email} "
+                f"({len(pending)} total)? {choices}[N] save and exit: "
+            ).strip().lower()
+        except (EOFError, KeyboardInterrupt):
+            print()
+            answer = ""
+
+        if answer in {"y", "yes"}:
+            send_pending(saved, pending, sender_email)
+            return
+        if not can_reroll or answer not in {"r", "reroll"}:
+            print("Send canceled. The pending assignments are saved for later.")
+            return
+
+        pairs = matchmaker.reroll_pairs([(a.giver, a.receiver) for a in pending])
+        if pairs is None:
+            print("This roster has only one valid draw. The assignments above are still saved.")
+            can_reroll = False
+        else:
+            saved.replace_pairs(pairs)
+            pending = saved.assignments()
+            _print_assignments(pending)
 
 
 def _resolve_uncertain(saved, assignments, assignment_id, status):
@@ -99,12 +122,7 @@ def main(
                 logging.info("Preview of saved draw '%s'.", draw)
                 return 0
 
-            pending = [a for a in assignments if a.status == "pending"]
-            if pending:
-                if _approve_send(draw, sender_email, len(pending)):
-                    send_pending(saved, pending, sender_email)
-                else:
-                    print("Send canceled. The pending assignments are saved for later.")
+            _review_pending(saved, assignments, draw, sender_email)
             return 1 if held else 0
     except (ValueError, OSError, sqlite3.Error) as error:
         logging.error("%s", error)
@@ -133,7 +151,7 @@ def run_cli(argv=None, *, prog=None):
     actions = parser.add_mutually_exclusive_group()
     actions.add_argument(
         "--send-emails", action="store_true",
-        help="Review the assignments and approve sending the pending emails.",
+        help="Review the draw, reroll before delivery, or approve sending pending emails.",
     )
     actions.add_argument(
         "--confirm",

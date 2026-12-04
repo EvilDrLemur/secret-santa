@@ -74,7 +74,13 @@ python -m secret_santa --draw family-2026 --sender-email sender@example.invalid
 
 The first preview or send saves the roster and assignments under `.secret-santa/` in the current directory. This Git-ignored directory contains private contact details and gift assignments. Keep it for the duration of the exchange. Later previews, sends, and offline reviews with the same draw name use the saved assignments, contacts, and delivery progress, even if you edit or remove the JSON file. Omitting `--draw` uses the name `default`. Choose a fresh draw name to use an updated roster.
 
-With `--send-emails`, the CLI shows all assignments and their delivery addresses. Review each giver, recipient, and CC. If any assignments are pending, the CLI asks once whether to send that batch. Type `y` or `yes` (in any letter case) to proceed to the password prompt and SMTP delivery. Press Enter or give any other answer to cancel. The draw stays saved for a later run.
+With `--send-emails`, the CLI first shows the saved assignments and delivery addresses. Review each giver, recipient, and CC, then choose at the terminal prompt:
+
+- **Reroll** (`r` or `reroll`) saves and shows another valid set of assignments for the same roster. Repeat as often as you like. If there is only one valid draw, the CLI tells you.
+- **Send** (`y` or `yes`) proceeds to the password prompt and sends the pending assignments on screen.
+- **Save and exit** (`n` or Enter) keeps the last table for the next run. Answers are case-insensitive.
+
+Rerolls are available before the first email delivery attempt. Once delivery starts, retries always use the same pairings. Older draws need saved roster IDs and an untouched, all-pending assignment database to offer a reroll.
 
 ```sh
 python -m secret_santa --draw family-2026 --sender-email sender@example.invalid --send-emails

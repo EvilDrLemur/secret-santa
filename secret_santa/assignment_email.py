@@ -13,21 +13,22 @@ YEAR = datetime.datetime.now().year
 def make_email_content(giver: Person, receiver: Person) -> Dict[str, str]:
     home = receiver.household
     has_address = bool(home.address_1.strip() or home.address_2.strip())
+    exchange = "We're going to bring the gifts in-person"
     if has_address:
-        delivery_text = f"""We're going to bring the gifts in-person, but should you need to mail them...
+        delivery_text = f"""{exchange}, but should you need to mail them...
     Their full address is: \n
     {receiver.first} {receiver.last}
     {home.address_1}
     {home.address_2}"""
-        delivery_html = f"""We're going to bring the gifts in-person. Should you need to mail them, their full address is: <br>
+        delivery_html = f"""{exchange}. Should you need to mail them, their full address is: <br>
         \n        <blockquote>
         <b>{escape(receiver.first)} {escape(receiver.last)}</b><br>
         <b>{escape(home.address_1)}</b><br>
         <b>{escape(home.address_2)}</b><br>
         </blockquote>"""
     else:
-        delivery_text = f"Please bring your gift for {receiver.first} {receiver.last} to the exchange."
-        delivery_html = escape(delivery_text)
+        delivery_text = f"{exchange}."
+        delivery_html = delivery_text
 
     shipping_reminder = "If shipping, double check shipping information before you send your gift."
     text = f"""

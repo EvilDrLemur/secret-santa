@@ -59,6 +59,41 @@ def _unpack(encoded):
     return person
 
 
+def _read_assignments(db):
+    counts = db.execute("SELECT count FROM draw").fetchall()
+    rows = db.execute("SELECT id, giver, receiver, status FROM assignments ORDER BY id")
+    result = []
+    for number, giver, receiver, status in rows:
+        if number != len(result) + 1 or status not in {"pending", "uncertain", "confirmed"}:
+            raise ValueError("Invalid assignment in the saved draw.")
+        result.append(Assignment(number, _unpack(giver), _unpack(receiver), status))
+    if not result or counts != [(len(result),)]:
+        raise ValueError("The saved draw is incomplete.")
+    return result
+
+
+def _has_delivery_flag(db):
+    columns = db.execute("PRAGMA table_info(draw)")
+    return any(column[1] == "delivery_started" for column in columns)
+
+
+def _ensure_delivery_flag(db):
+    if not _has_delivery_flag(db):
+        db.execute("ALTER TABLE draw ADD COLUMN delivery_started INTEGER NOT NULL DEFAULT 0")
+
+
+def _can_reroll(db, assignments, db_file):
+    if any(a.status != "pending" or a.giver.participant_id is None for a in assignments):
+        return False
+    if _has_delivery_flag(db):
+        return db.execute("SELECT delivery_started FROM draw").fetchone() == (0,)
+    # Older versions created a rollback-journal database in one transaction.
+    # A later write could have requeued an attempted delivery. Only accept the
+    # original change counter. Keep the file open until SQLite releases its locks.
+    header = db_file.read(28)
+    return header[18:20] == b"\x01\x01" and header[24:28] == b"\x00\x00\x00\x01"
+
+
 class Draw:
     def __init__(self, path):
         self.path = path
@@ -67,24 +102,44 @@ class Draw:
         if not self.path.exists():
             return []
         with closing(sqlite3.connect(self.path)) as db:
-            counts = db.execute("SELECT count FROM draw").fetchall()
-            rows = db.execute(
-                "SELECT id, giver, receiver, status FROM assignments ORDER BY id"
+            return _read_assignments(db)
+
+    def can_reroll(self):
+        if not self.path.exists():
+            return False
+        with self.path.open("rb") as db_file, closing(sqlite3.connect(self.path)) as db:
+            db.execute("BEGIN")
+            return _can_reroll(db, _read_assignments(db), db_file)
+
+    def replace_pairs(self, pairs):
+        if not self.path.exists():
+            raise ValueError("No saved draw to reroll.")
+        with self.path.open("rb") as db_file, closing(sqlite3.connect(self.path)) as db, db:
+            db.execute("PRAGMA synchronous = EXTRA")
+            db.execute("BEGIN IMMEDIATE")
+            assignments = _read_assignments(db)
+            if not _can_reroll(db, assignments, db_file):
+                raise ValueError("This saved draw is ineligible for reroll.")
+
+            ids = {a.giver.participant_id: a.id for a in assignments}
+            new_pairs = [
+                (giver.participant_id, receiver.participant_id) for giver, receiver in pairs
+            ]
+            if (
+                len(new_pairs) != len(assignments)
+                or len(ids) != len(assignments)
+                or {giver for giver, _ in new_pairs} != ids.keys()
+                or {receiver for _, receiver in new_pairs} != ids.keys()
+            ):
+                raise ValueError("A reroll must use every saved giver and recipient exactly once.")
+            _ensure_delivery_flag(db)
+            # Copy the saved participant snapshot, including its original contact
+            # details. Rerolling changes only the receiver of each numbered row.
+            db.executemany(
+                """UPDATE assignments SET receiver = (SELECT giver FROM assignments WHERE id = ?)
+                   WHERE id = ?""",
+                [(ids[receiver], ids[giver]) for giver, receiver in new_pairs],
             )
-            result = []
-            for number, giver, receiver, status in rows:
-                if number != len(result) + 1 or status not in {
-                    "pending",
-                    "uncertain",
-                    "confirmed",
-                }:
-                    raise ValueError("Invalid assignment in the saved draw.")
-                result.append(
-                    Assignment(number, _unpack(giver), _unpack(receiver), status)
-                )
-        if not result or counts != [(len(result),)]:
-            raise ValueError("The saved draw is incomplete.")
-        return result
 
     def save_pairs(self, pairs):
         rows = [(_pack(giver), _pack(receiver)) for giver, receiver in pairs]
@@ -100,8 +155,10 @@ class Draw:
             with closing(sqlite3.connect(temporary_path)) as db, db:
                 db.execute("PRAGMA synchronous = FULL")
                 db.execute("BEGIN")
-                db.execute("CREATE TABLE draw (count INTEGER NOT NULL)")
-                db.execute("INSERT INTO draw VALUES (?)", (len(rows),))
+                db.execute(
+                    "CREATE TABLE draw (count INTEGER NOT NULL, delivery_started INTEGER NOT NULL DEFAULT 0)"
+                )
+                db.execute("INSERT INTO draw (count) VALUES (?)", (len(rows),))
                 db.execute(
                     """CREATE TABLE assignments (
                         id INTEGER PRIMARY KEY,
@@ -129,12 +186,17 @@ class Draw:
     def set_status(self, assignment_id, status):
         with closing(sqlite3.connect(self.path)) as db, db:
             db.execute("PRAGMA synchronous = EXTRA")
-            updated = db.execute(
-                "UPDATE assignments SET status = ? WHERE id = ?",
-                (status, assignment_id),
-            )
-            if updated.rowcount != 1:
+            db.execute("BEGIN IMMEDIATE")
+            old = db.execute(
+                "SELECT status FROM assignments WHERE id = ?", (assignment_id,)
+            ).fetchone()
+            if old is None:
                 raise ValueError(f"Unknown assignment ID {assignment_id}.")
+            if old == ("pending",) and status == "pending":
+                return
+            _ensure_delivery_flag(db)
+            db.execute("UPDATE draw SET delivery_started = 1 WHERE delivery_started = 0")
+            db.execute("UPDATE assignments SET status = ? WHERE id = ?", (status, assignment_id))
 
 
 @contextmanager

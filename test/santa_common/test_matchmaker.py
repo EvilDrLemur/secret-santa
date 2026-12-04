@@ -94,6 +94,35 @@ def test_excluded_id_must_identify_a_participant():
         matchmaker.make_pairs(roster)
 
 
+def test_reroll_preserves_order_households_and_directed_exclusions(monkeypatch):
+    roster = roster_for((1, 1, 2, 2, 3))
+    roster[0].excluded_recipient_ids = [roster[2].participant_id]
+    monkeypatch.setattr(matchmaker, "random", Random(12))
+    current = matchmaker.make_pairs(roster)
+    for _ in range(12):
+        replacement = matchmaker.reroll_pairs(current)
+        assert replacement is not None and replacement != current
+        assert tuple(g for g, _ in replacement) == roster
+        assert Counter(r for _, r in replacement) == Counter(roster)
+        assert all(g.household != r.household for g, r in replacement)
+        assert replacement[0][1] != roster[2]
+        current = replacement
+
+
+def test_reroll_finds_a_three_giver_cycle_when_random_draw_repeats(monkeypatch):
+    a, b, c = roster_for((1, 2, 3))
+    current = [(a, b), (b, c), (c, a)]
+    monkeypatch.setattr(matchmaker, "make_pairs", lambda people: current.copy())
+    assert matchmaker.reroll_pairs(current) == [(a, c), (b, a), (c, b)]
+    assert current == [(a, b), (b, c), (c, a)]
+
+
+def test_reroll_reports_a_unique_draw_under_directed_exclusions():
+    a, b, c = roster_for((1, 2, 3))
+    a.excluded_recipient_ids = [c.participant_id]
+    assert matchmaker.reroll_pairs([(a, b), (b, c), (c, a)]) is None
+
+
 @pytest.mark.parametrize("invalid", [None, "", "  ", " padded", "padded ", 17])
 @pytest.mark.parametrize("field", ["participant_id", "household_id"])
 def test_new_draw_rejects_invalid_id(field, invalid):
