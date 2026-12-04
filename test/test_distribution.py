@@ -1,5 +1,6 @@
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 from zipfile import ZipFile
 
@@ -7,9 +8,9 @@ import pytest
 
 
 def test_wheel_excludes_exchange_files(tmp_path):
-    poetry = shutil.which("poetry")
-    if poetry is None:
-        pytest.skip("Building the wheel requires the Poetry CLI")
+    uv = shutil.which("uv")
+    if uv is None:
+        pytest.skip("Building the wheel requires uv")
 
     root = Path(__file__).resolve().parents[1]
     shutil.copy(root / "pyproject.toml", tmp_path)
@@ -25,7 +26,7 @@ def test_wheel_excludes_exchange_files(tmp_path):
         canary.parent.mkdir(exist_ok=True)
         canary.write_text("fictional exchange data", encoding="utf-8")
 
-    subprocess.run([poetry, "build", "--format", "wheel"], cwd=tmp_path, check=True)
+    subprocess.run([uv, "build", "--wheel", "--python", sys.executable], cwd=tmp_path, check=True)
     (wheel,) = (tmp_path / "dist").glob("*.whl")
     with ZipFile(wheel) as archive:
         packaged = {name for name in archive.namelist() if name.startswith("secret_santa/")}

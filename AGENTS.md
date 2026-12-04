@@ -10,14 +10,13 @@ This Python CLI draws one gift recipient per participant, excludes members of th
 
 ## Setup and checks
 
-Run these commands from the repository root with Python 3.13 or later and Poetry 1.8. [pyproject.toml](pyproject.toml) declares the Python requirement and [poetry.lock](poetry.lock) records the resolved dependencies. If you need Poetry, `uv tool install --python 3.11 'poetry>=1.8,<2'` installs it separately from the project. Ask before adding a production dependency.
+Run these commands from the repository root with uv. The package requires Python 3.13 or later. [.python-version](.python-version) selects Python 3.15 for the checkout and [uv.lock](uv.lock) records the resolved dependencies. Ask before adding a production dependency.
 
 ```sh
-poetry env use python3.13
-poetry install
-poetry run python -m pytest
-poetry run python secret_santa.py --help
-poetry run python -m secret_santa --help
+uv sync --locked
+uv run --locked python -m pytest
+uv run --locked python secret_santa.py --help
+uv run --locked python -m secret_santa --help
 ```
 
 Run `pre-commit run --all-files` for repository checks. [.pre-commit-config.yaml](.pre-commit-config.yaml) defines file checks, selected Ruff correctness rules, and a check for literal email addresses in [.vscode/launch.json](.vscode/launch.json). Keep the debugger’s sender address in its input prompt.
@@ -29,7 +28,7 @@ For packaging changes, build the wheel and run its module launcher from outside 
 Run the fictional preview from the repository root.
 
 ```sh
-poetry run python secret_santa.py --roster examples/roster.json --draw example --sender-email organizer@example.invalid
+uv run --locked python secret_santa.py --roster examples/roster.json --draw example --sender-email organizer@example.invalid
 ```
 
 A new draw reads `roster.json` from the working directory by default. Git ignores that filename throughout the checkout except for the tracked fictional `examples/roster.json`. Keep differently named private rosters under the ignored `.secret-santa/` directory when working in the checkout. The default draw name is `default` and `--draw NAME` selects a separate exchange. Keep the same working directory across runs. A saved draw uses the roster, assignments, and progress in its Git-ignored `.secret-santa/` directory, even if the original JSON is missing. Use fictional data in examples and test output.

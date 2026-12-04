@@ -106,7 +106,7 @@ The repository SHALL ship `examples/roster.json` with four fictional participant
 #### Scenario: Run the documented dry draw twice
 
 - **GIVEN** a fresh checkout with no private roster and no draw named `example`
-- **WHEN** the organizer runs `poetry run python secret_santa.py --roster examples/roster.json --draw example --sender-email organizer@example.invalid` from the repository root
+- **WHEN** the organizer runs `uv run --locked python secret_santa.py --roster examples/roster.json --draw example --sender-email organizer@example.invalid` from the repository root
 - **THEN** the CLI saves and prints four pending cross-household assignments without a password prompt or SMTP connection
 - **WHEN** the organizer repeats the command from the same directory
 - **THEN** the CLI prints the same assignment numbers, pairs, and pending statuses

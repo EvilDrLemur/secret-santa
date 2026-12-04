@@ -1,25 +1,28 @@
-[tool.poetry]
-authors = ["EvilDrLemur"]
-description = "Lets groups of people play Secret Santa."
+[project]
 name = "secret-santa"
-packages = [{ include = "secret_santa/*.py" }]
-license = "GNU GPLv3"
-readme = "README.md"
-repository = "https://github.com/EvilDrLemur/secret-santa"
 version = "0.1.0"
+description = "Lets groups of people play Secret Santa."
+readme = "README.md"
+authors = [{ name = "EvilDrLemur" }]
+license = "GPL-3.0-only"
+requires-python = ">=3.13,<4"
+dependencies = ["prettytable>=3.5.0,<4"]
 
+[project.urls]
+Repository = "https://github.com/EvilDrLemur/secret-santa"
 
-[tool.poetry.dependencies]
-python = "^3.13"
-prettytable = "^3.5.0"
-
-
-[tool.poetry.group.dev.dependencies]
-black = "^26.1.0"
-pytest = "^9.0.0"
-syrupy = "^5.0.0"
-
+[dependency-groups]
+dev = [
+    "black>=26.1.0,<27",
+    "pytest>=9.0.0,<10",
+    "syrupy>=5.0.0,<6",
+]
 
 [build-system]
-requires = ["poetry-core"]
-build-backend = "poetry.core.masonry.api"
+requires = ["setuptools>=77.0.3"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["secret_santa"]
+# Ship the runtime modules and keep local rosters and draws out of distributions.
+include-package-data = false

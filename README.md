@@ -2,28 +2,22 @@
 
 Draw one gift recipient per person from a local JSON roster. Each giver gets someone outside their household. Preview the assignments or email them to the participants.
 
-## Prerequisites
+## Setup
 
-* [Python 3.13 or later](https://www.python.org/downloads/) with the standard library `sqlite3` module
-* [Poetry 1.8](https://python-poetry.org/) to install from the checkout and build a wheel
-
------
-
-## Bootstrap Repository
+Install [uv](https://docs.astral.sh/uv/getting-started/installation/), then run the following commands. The checkout selects Python 3.15 by default. uv downloads it if needed. The package supports Python 3.13 or later with the standard library `sqlite3` module.
 
 ```bash
 git clone git@github.com:EvilDrLemur/secret-santa.git
 cd secret-santa
-poetry env use python3.13
-poetry install
-poetry shell
+uv sync --locked
+uv run --locked python -m secret_santa --help
 ```
 
 -----
 
 ## Usage
 
-With the package installed, run the module launcher from the directory where you want to keep the exchange.
+To use the checkout's installation from another directory, activate it with `source .venv/bin/activate` from the repository root. Then run the module launcher from the directory where you want to keep the exchange.
 
 ```sh
 python -m secret_santa --help
@@ -36,7 +30,7 @@ From the checkout, `python secret_santa.py --help` uses the same arguments and d
 From the repository root, preview the four people in the [example roster](examples/roster.json).
 
 ```sh
-poetry run python secret_santa.py --roster examples/roster.json --draw example --sender-email organizer@example.invalid
+uv run --locked python secret_santa.py --roster examples/roster.json --draw example --sender-email organizer@example.invalid
 ```
 
 The first run prints and saves four pending assignments without asking for a password or sending email. Run the same command again to see the same assignment numbers, pairs, and statuses.
@@ -114,10 +108,10 @@ From the repository root, build the wheel, install it in a fresh virtual environ
 (
   set -eu
   smoke_dir=$(mktemp -d)
-  poetry build --format wheel --output "$smoke_dir/dist"
-  poetry run python -m venv "$smoke_dir/.venv"
+  uv build --wheel --out-dir "$smoke_dir/dist"
+  uv venv "$smoke_dir/.venv"
   cd "$smoke_dir"
-  .venv/bin/python -I -m pip install dist/*.whl
+  uv pip install --python .venv/bin/python dist/*.whl
   .venv/bin/python -I -m secret_santa --help
 )
 ```
