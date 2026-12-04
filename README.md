@@ -4,17 +4,8 @@ Draw one gift recipient per person from a local JSON roster. Each giver gets som
 
 ## Prerequisites
 
-* [python3.10+](https://www.python.org/downloads/) with the standard library `sqlite3` module
+* [Python 3.13 or later](https://www.python.org/downloads/) with the standard library `sqlite3` module
 * [Poetry 1.8](https://python-poetry.org/) to install from the checkout and build a wheel
-
-### Ubuntu
-
-```bash
-sudo add-apt-repository ppa:deadsnakes/ppa
-sudo apt update
-sudo apt install python3.10 python3.10-venv
-curl -sSL https://install.python-poetry.org | python3.10 - --version 1.8.5
-```
 
 -----
 
@@ -23,6 +14,7 @@ curl -sSL https://install.python-poetry.org | python3.10 - --version 1.8.5
 ```bash
 git clone git@github.com:EvilDrLemur/secret-santa.git
 cd secret-santa
+poetry env use python3.13
 poetry install
 poetry shell
 ```

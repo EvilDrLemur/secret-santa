@@ -10,9 +10,10 @@ This Python CLI draws one gift recipient per participant, excludes members of th
 
 ## Setup and checks
 
-Run these commands from the repository root. [pyproject.toml](pyproject.toml) declares Python `^3.10`. Python 3.11 and Poetry 1.8 work with the checked-in [poetry.lock](poetry.lock). If you need Poetry, `uv tool install --python 3.11 'poetry>=1.8,<2'` installs it separately from the project. Ask before adding a production dependency.
+Run these commands from the repository root with Python 3.13 or later and Poetry 1.8. [pyproject.toml](pyproject.toml) declares the Python requirement and [poetry.lock](poetry.lock) records the resolved dependencies. If you need Poetry, `uv tool install --python 3.11 'poetry>=1.8,<2'` installs it separately from the project. Ask before adding a production dependency.
 
 ```sh
+poetry env use python3.13
 poetry install
 poetry run python -m pytest
 poetry run python secret_santa.py --help

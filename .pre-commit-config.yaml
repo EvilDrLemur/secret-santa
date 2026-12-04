@@ -14,8 +14,7 @@ repos:
     rev: v0.17.6
     hooks:
       - id: ruff-check
-        # Start with correctness checks for the existing Python 3.10 code.
-        args: [--target-version, py310, --select, 'E9,F63,F7,F82']
+        args: [--target-version, py313, --select, 'E9,F63,F7,F82']
 
   - repo: local
     hooks:

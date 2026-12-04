@@ -1,3 +1,4 @@
+# serializer version: 1
 # name: test_make_email_content
   dict({
     'html': '''
