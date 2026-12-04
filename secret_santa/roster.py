@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 
 from .houses import Household
-from .people import Person
+from .people import Person, valid_excluded_recipient_ids
 
 
 def _required_strings(record, location, keys):
@@ -29,6 +29,12 @@ def _participant(record, location):
     ):
         raise ValueError(f"{location}.cc must be an array of email strings or null.")
 
+    excluded = record.get("excluded_recipient_ids")
+    if not valid_excluded_recipient_ids(excluded):
+        raise ValueError(
+            f"{location}.excluded_recipient_ids must be an array of valid participant IDs or null."
+        )
+
     home = record.get("household")
     if not isinstance(home, dict):
         raise ValueError(f"{location}.household must be an object.")
@@ -38,7 +44,10 @@ def _participant(record, location):
     notes = home.get("notes")
     if notes is not None and not isinstance(notes, str):
         raise ValueError(f"{location}.household.notes must be a string or null.")
-    return Person(**fields, cc=cc, household=Household(**home_fields, notes=notes))
+    return Person(
+        **fields, cc=cc, excluded_recipient_ids=excluded,
+        household=Household(**home_fields, notes=notes),
+    )
 
 
 def load_roster(path: str | Path) -> tuple[Person, ...]:

@@ -12,9 +12,9 @@ Supply both IDs for new draws as nonempty, case-sensitive strings without leadin
 
 ## Matching
 
-[matchmaker.py](matchmaker.py) returns `(giver, receiver)` pairs in giver input order. A nonempty roster is feasible exactly when the largest household has at least as many people outside it as inside. An oversized household raises `ValueError` with both counts and a suggested roster change.
+[matchmaker.py](matchmaker.py) returns `(giver, receiver)` pairs in giver input order. With household exclusions alone, a nonempty roster is feasible exactly when the largest household has at least as many people outside it as inside. An oversized household raises `ValueError` with both counts and a suggested roster change.
 
-Givers and receivers are grouped in the same shuffled household order. Each side shuffles the people within its groups independently. Rotating the receiver list by at least the largest household size in both circular directions puts every giver opposite a different household and uses every receiver once.
+For household-only draws, givers and receivers are grouped in the same shuffled household order. Each side shuffles the people within its groups independently. Rotating the receiver list by at least the largest household size in both circular directions puts every giver opposite a different household and uses every receiver once. When a giver has `excluded_recipient_ids`, the matcher finds a complete pairing using only eligible recipients or reports that the exclusions make the draw impossible.
 
 ## Saved draws
 

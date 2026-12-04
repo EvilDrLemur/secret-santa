@@ -37,7 +37,14 @@ def roster(write_roster):
 
 
 @pytest.fixture
-def smtp(monkeypatch):
+def approval(monkeypatch):
+    answer = Mock(return_value="yes")
+    monkeypatch.setattr("builtins.input", answer)
+    return answer
+
+
+@pytest.fixture
+def smtp(monkeypatch, approval):
     server = Mock(spec=delivery.smtplib.SMTP_SSL)
     server.sendmail.return_value = {}
     connect = Mock(return_value=nullcontext(server))
@@ -55,6 +62,7 @@ def smtp(monkeypatch):
         ("participant_id", "person-Ada", True),
         ("household", "eligible recipients", True),
         ("cc", "participants[1].cc", True),
+        ("excluded_recipient_ids", "participants[1].excluded_recipient_ids", True),
     ],
 )
 def test_invalid_roster_stops_new_draw_before_delivery(
@@ -66,6 +74,7 @@ def test_invalid_roster_stops_new_draw_before_delivery(
         "participant_id": ada.participant_id,
         "household": ada.household,
         "cc": "copy@example.invalid",
+        "excluded_recipient_ids": "person-Ada",
     }
     invalid_ben = replace(ben, **{invalid_field: invalid_values[invalid_field]})
     path = write_roster([ada, invalid_ben], "winter.json")
@@ -89,6 +98,55 @@ def preview_rows(output):
     ]
     assert table[0] == ["ID", "Giver", "Receiver", "Status"]
     return table[1:]
+
+
+@pytest.mark.parametrize(
+    "decision", ["no", "", "maybe", EOFError(), KeyboardInterrupt()],
+    ids=["no", "blank", "unrecognized", "eof", "interrupted"],
+)
+def test_cancel_send_after_table_preserves_pending_draw(
+    roster, smtp, approval, capsys, tmp_path, decision,
+):
+    ada, ben = roster
+    connect, server = smtp
+
+    def decide(prompt):
+        assert "default" in prompt and SENDER in prompt and "2" in prompt
+        assert preview_rows(capsys.readouterr().out) == [
+            ["1", f"{ada} <{ada.email}>", str(ben), "pending"],
+            ["2", f"{ben} <{ben.email}>", str(ada), "pending"],
+        ]
+        connect.assert_not_called()
+        delivery.getpass.getpass.assert_not_called()
+        if isinstance(decision, BaseException):
+            raise decision
+        return decision
+
+    approval.side_effect = decide
+    assert main(True, SENDER) == 0
+
+    approval.assert_called_once()
+    connect.assert_not_called()
+    server.sendmail.assert_not_called()
+    delivery.getpass.getpass.assert_not_called()
+    assignments = Draw(tmp_path / ".secret-santa" / "draw-default.sqlite3").assignments()
+    assert [a.status for a in assignments] == ["pending", "pending"]
+
+
+def test_new_draw_reads_and_saves_directed_exclusion(roster, write_roster, tmp_path):
+    ada, ben = roster
+    cam = Person(
+        "Cam", "Example", "cam@example.invalid",
+        Household("", "", household_id="home-Cam"),
+        participant_id="person-Cam", excluded_recipient_ids=[ben.participant_id],
+    )
+    write_roster([ada, ben, cam])
+    assert main(False, SENDER) == 0
+
+    saved = Draw(tmp_path / ".secret-santa" / "draw-default.sqlite3").assignments()
+    assert saved[2].giver.excluded_recipient_ids == [ben.participant_id]
+    assert saved[2].receiver == ada
+    assert saved[1].receiver == cam
 
 
 def test_preview_lists_each_giver_and_receiver_with_a_shared_inbox(
@@ -180,10 +238,11 @@ def test_preview_without_sender_reports_usage_error(launcher, tmp_path, monkeypa
     assert not (tmp_path / ".secret-santa").exists()
 
 
-def test_saved_preview_survives_restart_and_missing_roster(roster, smtp, tmp_path):
+def test_saved_preview_survives_restart_and_missing_roster(roster, smtp, approval, tmp_path):
     cli_preview("family")
     (tmp_path / "roster.json").unlink()
     connect, server = smtp
+    approval.return_value = "Y"
     assert main(True, SENDER, draw="family") == 0
     ada, ben = roster
     assert server.sendmail.call_count == 2
@@ -198,6 +257,7 @@ def test_saved_preview_survives_restart_and_missing_roster(roster, smtp, tmp_pat
 
     assert main(True, SENDER, draw="family") == 0
     connect.assert_called_once()
+    approval.assert_called_once()
     assert server.sendmail.call_count == 2
 
 
@@ -241,7 +301,7 @@ def test_smtp_envelope_matches_preview_and_cc_header(
 
 
 @pytest.mark.parametrize("decision", ["confirm", "retry"])
-def test_review_uncertain_delivery_offline(roster, smtp, tmp_path, decision):
+def test_review_uncertain_delivery_offline(roster, smtp, approval, tmp_path, decision):
     ada, ben = roster
     connect, server = smtp
     server.sendmail.side_effect = [{}, SMTPServerDisconnected("lost reply")]
@@ -259,13 +319,16 @@ def test_review_uncertain_delivery_offline(roster, smtp, tmp_path, decision):
     assert main(False, roster_path=path, **{decision: 2}) == 0
     connect.assert_called_once()
     delivery.getpass.getpass.assert_called_once()
+    approval.assert_called_once()
 
     server.sendmail.reset_mock()
     assert main(True, SENDER) == 0
     if decision == "confirm":
         connect.assert_called_once()
+        approval.assert_called_once()
         server.sendmail.assert_not_called()
     else:
+        assert approval.call_count == 2
         server.sendmail.assert_called_once()
         assert server.sendmail.call_args.args[1] == [ben.email]
 
@@ -357,7 +420,7 @@ def legacy_draw(monkeypatch, tmp_path):
     return path
 
 
-def test_legacy_draw_can_be_previewed_resumed_and_reviewed(legacy_draw, smtp, capsys):
+def test_legacy_draw_can_be_previewed_resumed_and_reviewed(legacy_draw, smtp, approval, capsys):
     connect, server = smtp
     assert main(False, SENDER, draw="legacy") == 0
     assert preview_rows(capsys.readouterr().out) == [
@@ -370,6 +433,16 @@ def test_legacy_draw_can_be_previewed_resumed_and_reviewed(legacy_draw, smtp, ca
     ]
     connect.assert_not_called()
 
+    approval.assert_not_called()
+    approval.return_value = "no"
+    assert main(True, SENDER, draw="legacy") == 1
+    assert [a.status for a in Draw(legacy_draw).assignments()] == [
+        "confirmed", "uncertain", "pending",
+    ]
+    delivery.getpass.getpass.assert_not_called()
+    connect.assert_not_called()
+
+    approval.return_value = "YES"
     assert main(True, SENDER, draw="legacy") == 1
     server.sendmail.assert_called_once()
     _, recipients, raw = server.sendmail.call_args.args

@@ -10,7 +10,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 
 from .houses import Household
-from .people import Person, valid_roster_id
+from .people import Person, valid_excluded_recipient_ids, valid_roster_id
 
 
 @dataclass(frozen=True)
@@ -45,6 +45,8 @@ def _unpack(encoded):
     # Only original-format snapshots can omit both IDs.
     if "participant_id" in fields or "household_id" in home_fields:
         _validate_snapshot_ids(person)
+    if not valid_excluded_recipient_ids(person.excluded_recipient_ids):
+        raise ValueError("Invalid recipient exclusions in the saved draw.")
     text = (person.first, person.last, person.email, home.address_1, home.address_2)
     if home.notes is not None:
         text += (home.notes,)

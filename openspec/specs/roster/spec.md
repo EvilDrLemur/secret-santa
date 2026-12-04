@@ -49,7 +49,7 @@ For a draw saved before participant and household IDs existed, the CLI SHALL use
 - **AND** assignment 1 is confirmed, assignment 2 is uncertain, and assignment 3 is pending
 - **WHEN** the organizer previews that draw
 - **THEN** the CLI shows the original pairs, assignment numbers, and statuses
-- **WHEN** the organizer resumes delivery and the mail server accepts assignment 3
+- **WHEN** the organizer approves the pending batch on a resumed send and the mail server accepts assignment 3
 - **THEN** the CLI sends only assignment 3 using its saved contact details and recipient, and records it as confirmed
 - **AND** assignment 1 stays confirmed and assignment 2 stays uncertain
 - **WHEN** the organizer uses offline review to confirm assignment 2 by its original number
@@ -73,7 +73,7 @@ On the first preview or send for a draw name, the CLI SHALL load the roster from
 
 ### Requirement: JSON participant and household fields
 
-The roster SHALL be a JSON object with an ordered `participants` array. Each participant SHALL have string fields `participant_id`, `first`, `last`, and `email`, and a `household` object with string fields `household_id`, `address_1`, and `address_2`. A participant’s optional `cc` is an array of email strings. A household’s optional `notes` is a string. Either optional field MAY be omitted or set to `null`.
+The roster SHALL be a JSON object with an ordered `participants` array. Each participant SHALL have string fields `participant_id`, `first`, `last`, and `email`, and a `household` object with string fields `household_id`, `address_1`, and `address_2`. Two empty address lines indicate that no mailing address was supplied. A participant’s optional `cc` is an array of email strings. A participant’s optional `excluded_recipient_ids` is an array of existing participant IDs that this giver SHALL NOT draw. This restriction applies only to that giver. A household’s optional `notes` is a string. Optional fields MAY be omitted or set to `null`.
 
 #### Scenario: Housemates share an inbox and retain individual delivery details
 
@@ -124,7 +124,17 @@ Once a named draw exists, the CLI SHALL use its saved roster, assignments, numbe
 #### Scenario: Resume delivery and review after the source disappears
 
 - **GIVEN** a draw has confirmed, uncertain, and pending assignments and its JSON file has been removed
-- **WHEN** the organizer resumes the named draw with `--send-emails`, even with `--roster` pointing to the missing file
+- **WHEN** the organizer resumes the named draw with `--send-emails` and approves its pending batch, even with `--roster` pointing to the missing file
 - **THEN** the CLI attempts only pending assignments using their saved recipients and contact details
 - **WHEN** the organizer uses `--confirm` or `--retry` on an uncertain assignment’s original number
 - **THEN** offline review records the decision in the saved draw without requiring the roster file or sending email
+
+### Requirement: Confirm a pending batch before delivery
+
+On each `--send-emails` run, the CLI SHALL show all assignments and delivery addresses. If any assignments are pending, it SHALL prompt once for approval of that batch before requesting the sender’s password or connecting to SMTP. Only `y` or `yes`, case-insensitive, SHALL authorize delivery.
+
+#### Scenario: Decline the first send and reopen the draw
+
+- **WHEN** the organizer uses `--send-emails` on a new draw and presses Enter or gives any other nonaffirmative reply
+- **THEN** the CLI stops before requesting a password or connecting to SMTP
+- **AND** reopening the named draw shows the same assignments, all still pending

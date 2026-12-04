@@ -30,6 +30,8 @@ def test_interrupted_send_resumes_the_original_draw(monkeypatch, write_roster):
     redraw = [(ada, cy), (ben, ada), (cy, ben)]
     make_pairs = Mock(side_effect=[original, redraw])
     monkeypatch.setattr(matchmaker, "make_pairs", make_pairs)
+    approval = Mock(return_value="yes")
+    monkeypatch.setattr("builtins.input", approval)
     monkeypatch.setattr(delivery.getpass, "getpass", lambda prompt: "test-password")
 
     interrupted = Mock(spec=delivery.smtplib.SMTP_SSL)
@@ -53,3 +55,4 @@ def test_interrupted_send_resumes_the_original_draw(monkeypatch, write_roster):
     assert [msg["To"] for msg in messages] == [cy.email]
     assert ada.email in messages[0].get_body(preferencelist=("html",)).get_content()
     make_pairs.assert_called_once_with(roster)
+    assert approval.call_count == 2

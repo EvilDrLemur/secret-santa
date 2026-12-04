@@ -67,6 +67,33 @@ def test_make_pairs_explains_impossible_five_three_household_split():
     assert "add" in message or "reduce" in message
 
 
+def test_recipient_exclusion_applies_only_to_its_giver():
+    first, second, third = roster_for((1, 2, 3))
+    first.excluded_recipient_ids = [second.participant_id]
+
+    assert matchmaker.make_pairs([first, second, third]) == [
+        (first, third), (second, first), (third, second),
+    ]
+
+
+def test_exclusions_can_prevent_a_complete_draw_across_two_households():
+    roster = roster_for((1, 1, 2, 2))
+    # Both givers would need the same remaining recipient in the other house.
+    for giver in roster[:2]:
+        giver.excluded_recipient_ids = [roster[2].participant_id]
+
+    with pytest.raises(ValueError, match="No complete draw.*exclusions"):
+        matchmaker.make_pairs(roster)
+
+
+def test_excluded_id_must_identify_a_participant():
+    roster = roster_for((1, 2, 3))
+    roster[0].excluded_recipient_ids = ["missing-person"]
+
+    with pytest.raises(ValueError, match="person-1.*unknown.*missing-person"):
+        matchmaker.make_pairs(roster)
+
+
 @pytest.mark.parametrize("invalid", [None, "", "  ", " padded", "padded ", 17])
 @pytest.mark.parametrize("field", ["participant_id", "household_id"])
 def test_new_draw_rejects_invalid_id(field, invalid):

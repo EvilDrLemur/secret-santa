@@ -57,10 +57,12 @@ The file is a UTF-8 JSON object containing a `participants` array in the order y
 
 | Object | Required fields | Optional fields |
 | --- | --- | --- |
-| Each participant | Strings `participant_id`, `first`, `last`, and `email`, plus a `household` object | `cc`, an array of email strings to copy on this giver's assignment |
+| Each participant | Strings `participant_id`, `first`, `last`, and `email`, plus a `household` object | `cc` lists addresses to copy on this giver's email. `excluded_recipient_ids` lists participant IDs this giver cannot draw. |
 | Each nested household | Strings `household_id`, `address_1`, and `address_2` | `notes`, a string with delivery instructions for this participant |
 
-You can omit either optional field or set it to `null`. Give every participant a unique ID, even if they share an inbox. Use the same household ID for housemates, even if their delivery notes differ. IDs are nonempty, case-sensitive strings with no leading or trailing whitespace. At most half the participants can belong to any one household.
+You can omit optional fields or set them to `null`. Give every participant a unique ID, even if they share an inbox. Use the same household ID for housemates, even if their delivery notes differ. IDs are nonempty, case-sensitive strings with no leading or trailing whitespace. At most half the participants can belong to any one household.
+
+For a participant without a mailing address, use empty strings for both address lines. To exclude a particular recipient, put their ID in the giver's `excluded_recipient_ids` array. The reverse pairing is still eligible if they live in different households and the other giver allows it.
 
 If your roster was defined in Python, copy its people into the JSON array in their original order before starting your next exchange. Retain their participant and household IDs, or assign IDs if the roster predates them.
 
@@ -72,7 +74,7 @@ python -m secret_santa --draw family-2026 --sender-email sender@example.invalid
 
 The first preview or send saves the roster and assignments under `.secret-santa/` in the current directory. This Git-ignored directory contains private contact details and gift assignments. Keep it for the duration of the exchange. Later previews, sends, and offline reviews with the same draw name use the saved assignments, contacts, and delivery progress, even if you edit or remove the JSON file. Omitting `--draw` uses the name `default`. Choose a fresh draw name to use an updated roster.
 
-When ready to send, add `--send-emails` and enter the sender’s password when prompted. Each assignment goes to the giver and every address in that giver’s `cc` list shown in the preview.
+With `--send-emails`, the CLI shows all assignments and their delivery addresses. Review each giver, recipient, and CC. If any assignments are pending, the CLI asks once whether to send that batch. Type `y` or `yes` (in any letter case) to proceed to the password prompt and SMTP delivery. Press Enter or give any other answer to cancel. The draw stays saved for a later run.
 
 ```sh
 python -m secret_santa --draw family-2026 --sender-email sender@example.invalid --send-emails
@@ -88,7 +90,7 @@ Use the numeric assignment ID in the preview table to resolve an uncertain deliv
 python -m secret_santa --draw family-2026 --confirm 2
 ```
 
-If you verify the email did not arrive, use `python -m secret_santa --draw family-2026 --retry 2` to queue it. Both review commands work offline. Queued messages go out on the next `--send-emails` run.
+If you verify the email did not arrive, use `python -m secret_santa --draw family-2026 --retry 2` to queue it. Both review commands work offline. Queued messages go out when you approve the pending batch on a later `--send-emails` run.
 
 If SMTP accepts some recipients and refuses others, the send reports the refused addresses and holds the assignment for review. Requeuing sends to the entire original recipient list, including addresses that already accepted the message.
 

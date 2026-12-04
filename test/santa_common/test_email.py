@@ -60,3 +60,20 @@ def test_no_note_ends_with_the_usual_gift_instructions(assignment):
     final_instruction = "double check shipping information before you send your gift.</li>"
     assert final_instruction in html
     assert html.split(final_instruction, 1)[1].lstrip().startswith("</ul>")
+
+
+def test_recipient_without_address_gets_in_person_instructions(assignment):
+    giver, receiver = assignment
+    receiver.household = Household("", " ", "Meet by <door>")
+
+    bodies = make_email_content(giver, receiver)
+
+    assert "bring your gift for Blair <Bee> O'Neil to the exchange" in bodies["plain"]
+    assert "bring your gift for Blair &lt;Bee&gt; O&#x27;Neil to the exchange" in bodies["html"]
+    assert "Meet by <door>" in bodies["plain"]
+    assert "Meet by &lt;door&gt;" in bodies["html"]
+    assert "<blockquote>" not in bodies["html"]
+    for body in bodies.values():
+        assert "$30" in body
+        assert "address" not in body
+        assert "If shipping" not in body

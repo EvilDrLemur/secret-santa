@@ -31,6 +31,18 @@ def _print_assignments(assignments):
     print(table)
 
 
+def _approve_send(draw, sender_email, pending_count):
+    try:
+        answer = input(
+            f"Send pending emails for draw '{draw}' from {sender_email} "
+            f"({pending_count} total)? [y/N] "
+        )
+    except (EOFError, KeyboardInterrupt):
+        print()
+        return False
+    return answer.strip().lower() in {"y", "yes"}
+
+
 def _resolve_uncertain(saved, assignments, assignment_id, status):
     assignment = next((a for a in assignments if a.id == assignment_id), None)
     if assignment is None or assignment.status != "uncertain":
@@ -89,7 +101,10 @@ def main(
 
             pending = [a for a in assignments if a.status == "pending"]
             if pending:
-                send_pending(saved, pending, sender_email)
+                if _approve_send(draw, sender_email, len(pending)):
+                    send_pending(saved, pending, sender_email)
+                else:
+                    print("Send canceled. The pending assignments are saved for later.")
             return 1 if held else 0
     except (ValueError, OSError, sqlite3.Error) as error:
         logging.error("%s", error)
@@ -117,7 +132,8 @@ def run_cli(argv=None, *, prog=None):
     )
     actions = parser.add_mutually_exclusive_group()
     actions.add_argument(
-        "--send-emails", action="store_true", help="Send pending assignments."
+        "--send-emails", action="store_true",
+        help="Review the assignments and approve sending the pending emails.",
     )
     actions.add_argument(
         "--confirm",

@@ -11,22 +11,37 @@ YEAR = datetime.datetime.now().year
 
 
 def make_email_content(giver: Person, receiver: Person) -> Dict[str, str]:
-    # Create the plain-text and HTML version of your message
+    home = receiver.household
+    has_address = bool(home.address_1.strip() or home.address_2.strip())
+    if has_address:
+        delivery_text = f"""We're going to bring the gifts in-person, but should you need to mail them...
+    Their full address is: \n
+    {receiver.first} {receiver.last}
+    {home.address_1}
+    {home.address_2}"""
+        delivery_html = f"""We're going to bring the gifts in-person. Should you need to mail them, their full address is: <br>
+        \n        <blockquote>
+        <b>{escape(receiver.first)} {escape(receiver.last)}</b><br>
+        <b>{escape(home.address_1)}</b><br>
+        <b>{escape(home.address_2)}</b><br>
+        </blockquote>"""
+    else:
+        delivery_text = f"Please bring your gift for {receiver.first} {receiver.last} to the exchange."
+        delivery_html = escape(delivery_text)
+
+    shipping_reminder = "If shipping, double check shipping information before you send your gift."
     text = f"""
     Hi, {giver.first}!
 
     You've been assigned {receiver.first} as your secret-Santa recipient.
-    We're going to bring the gifts in-person, but should you need to mail them...
-    Their full address is: 
-
-    {receiver.first} {receiver.last}
-    {receiver.household.address_1}
-    {receiver.household.address_2}
+    {delivery_text}
     
     Remember the price limit is $30!
     We can start a big email thread with peoples' wish lists separately.
-    This is secret, don't spill who was assigned to you! 🙊
-    If shipping, double check shipping information before you send your gift.
+    This is secret, don't spill who was assigned to you! 🙊"""
+    if has_address:
+        text += f"\n    {shipping_reminder}"
+    text += """
 
     Merry Christmas!
     """
@@ -41,23 +56,19 @@ def make_email_content(giver: Person, receiver: Person) -> Dict[str, str]:
         <p>Hi, <b>{escape(giver.first)}</b>!<br><br>
         <h2>🎁 Who? 🎁</h2>
         You've been assigned <b>{recipient_first_html}</b> ({escape(receiver.email)}) as your Secret Santa recipient. <br>
-        We're going to bring the gifts in-person. Should you need to mail them, their full address is: <br>
-        
-        <blockquote>
-        <b>{recipient_first_html} {escape(receiver.last)}</b><br>
-        <b>{escape(receiver.household.address_1)}</b><br>
-        <b>{escape(receiver.household.address_2)}</b><br>
-        </blockquote>
+        {delivery_html}
         <h2>🎁 Details 🎁</h2>
         <ul>
         <li>The price limit is <b>$30</b></li>
         <li>We can start a big email thread with peoples' wish lists separately</li>
-        <li>This is secret, don't spill who was assigned to you! 🙊</li>
-        <li>If shipping, double check shipping information before you send your gift.</li>
-    """
+        <li>This is secret, don't spill who was assigned to you! 🙊</li>"""
+    if has_address:
+        html += f"\n        <li>{shipping_reminder}</li>"
+    html += "\n    "
     if receiver.household.notes is not None:
+        label = "Special notes for this address" if has_address else "Exchange notes"
         html += (
-            "<li><b><u>Special notes for this address:</u></b> "
+            f"<li><b><u>{label}:</u></b> "
             + escape(receiver.household.notes)
             + "</li>"
         )
