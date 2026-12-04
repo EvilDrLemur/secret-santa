@@ -20,7 +20,9 @@ SEND = ["--sender-email", "organizer@example.invalid", "--send-emails"]
 def people():
     return [
         Person(
-            name, "Example", f"{name}@example.invalid",
+            name,
+            "Example",
+            f"{name}@example.invalid",
             Household(name, "Town", household_id=f"home-{name}"),
             participant_id=name,
         )
@@ -49,14 +51,19 @@ def saved_rows():
 def displayed_rows(capsys):
     table = [
         [cell.strip() for cell in line.split("|")[1:-1]]
-        for line in capsys.readouterr().out.splitlines() if line.startswith("|")
+        for line in capsys.readouterr().out.splitlines()
+        if line.startswith("|")
     ]
     assert table[0] == ["ID", "Giver", "Receiver", "Status"]
     return table[1:]
 
 
 def test_successive_rerolls_are_saved_before_prompt_and_survive_exit(
-    write_roster, people, monkeypatch, capsys, smtp,
+    write_roster,
+    people,
+    monkeypatch,
+    capsys,
+    smtp,
 ):
     path = write_roster(people)
     answers = iter(["R", "reroll", ""])
@@ -86,7 +93,11 @@ def test_successive_rerolls_are_saved_before_prompt_and_survive_exit(
 
 
 def test_approval_sends_only_the_latest_displayed_pairings(
-    write_roster, people, monkeypatch, capsys, smtp,
+    write_roster,
+    people,
+    monkeypatch,
+    capsys,
+    smtp,
 ):
     write_roster(people)
     displays = []
@@ -118,7 +129,12 @@ def test_approval_sends_only_the_latest_displayed_pairings(
 
 @pytest.mark.parametrize("decision", ["r", "y"])
 def test_only_valid_draw_offers_send_or_exit(
-    write_roster, people, monkeypatch, capsys, smtp, decision,
+    write_roster,
+    people,
+    monkeypatch,
+    capsys,
+    smtp,
+    decision,
 ):
     # Three separate households normally give two possible draws. Ada's
     # exclusion of Ben leaves just one.
@@ -138,7 +154,9 @@ def test_only_valid_draw_offers_send_or_exit(
         delivery.smtplib.SMTP_SSL.assert_not_called()
 
 
-def test_requeued_delivery_does_not_unlock_reroll(write_roster, people, monkeypatch, smtp):
+def test_requeued_delivery_does_not_unlock_reroll(
+    write_roster, people, monkeypatch, smtp
+):
     write_roster(people)
     choice = Mock(return_value="yes")
     monkeypatch.setattr("builtins.input", choice)

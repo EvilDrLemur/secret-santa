@@ -1,6 +1,7 @@
 """
 Common test fixtures.
 """
+
 import json
 from dataclasses import asdict
 

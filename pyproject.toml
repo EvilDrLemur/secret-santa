@@ -13,7 +13,6 @@ Repository = "https://github.com/EvilDrLemur/secret-santa"
 
 [dependency-groups]
 dev = [
-    "black>=26.10.1,<27",
     "pytest>=9.2.0,<10",
     "syrupy>=7.0.3,<8",
 ]

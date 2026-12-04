@@ -68,7 +68,11 @@ def _read_assignments(db):
     rows = db.execute("SELECT id, giver, receiver, status FROM assignments ORDER BY id")
     result = []
     for number, giver, receiver, status in rows:
-        if number != len(result) + 1 or status not in {"pending", "uncertain", "confirmed"}:
+        if number != len(result) + 1 or status not in {
+            "pending",
+            "uncertain",
+            "confirmed",
+        }:
             raise ValueError("Invalid assignment in the saved draw.")
         result.append(Assignment(number, _unpack(giver), _unpack(receiver), status))
     if not result or counts != [(len(result),)]:
@@ -83,11 +87,15 @@ def _has_draw_column(db, name):
 
 def _ensure_delivery_flag(db):
     if not _has_draw_column(db, "delivery_started"):
-        db.execute("ALTER TABLE draw ADD COLUMN delivery_started INTEGER NOT NULL DEFAULT 0")
+        db.execute(
+            "ALTER TABLE draw ADD COLUMN delivery_started INTEGER NOT NULL DEFAULT 0"
+        )
 
 
 def _can_reroll(db, assignments, db_file):
-    if any(a.status != "pending" or a.giver.participant_id is None for a in assignments):
+    if any(
+        a.status != "pending" or a.giver.participant_id is None for a in assignments
+    ):
         return False
     if _has_draw_column(db, "delivery_started"):
         return db.execute("SELECT delivery_started FROM draw").fetchone() == (0,)
@@ -118,7 +126,11 @@ class Draw:
             return status
 
     def set_gift_ideas_status(self, status):
-        with self.path.open("rb") as db_file, closing(sqlite3.connect(self.path)) as db, db:
+        with (
+            self.path.open("rb") as db_file,
+            closing(sqlite3.connect(self.path)) as db,
+            db,
+        ):
             db.execute("PRAGMA synchronous = EXTRA")
             db.execute("BEGIN IMMEDIATE")
             if not _has_draw_column(db, "gift_ideas_status"):
@@ -141,7 +153,11 @@ class Draw:
     def replace_pairs(self, pairs):
         if not self.path.exists():
             raise ValueError("No saved draw to reroll.")
-        with self.path.open("rb") as db_file, closing(sqlite3.connect(self.path)) as db, db:
+        with (
+            self.path.open("rb") as db_file,
+            closing(sqlite3.connect(self.path)) as db,
+            db,
+        ):
             db.execute("PRAGMA synchronous = EXTRA")
             db.execute("BEGIN IMMEDIATE")
             assignments = _read_assignments(db)
@@ -150,7 +166,8 @@ class Draw:
 
             ids = {a.giver.participant_id: a.id for a in assignments}
             new_pairs = [
-                (giver.participant_id, receiver.participant_id) for giver, receiver in pairs
+                (giver.participant_id, receiver.participant_id)
+                for giver, receiver in pairs
             ]
             if (
                 len(new_pairs) != len(assignments)
@@ -158,7 +175,9 @@ class Draw:
                 or {giver for giver, _ in new_pairs} != ids.keys()
                 or {receiver for _, receiver in new_pairs} != ids.keys()
             ):
-                raise ValueError("A reroll must use every saved giver and recipient exactly once.")
+                raise ValueError(
+                    "A reroll must use every saved giver and recipient exactly once."
+                )
             _ensure_delivery_flag(db)
             # Copy the saved participant snapshot, including its original contact
             # details. Rerolling changes only the receiver of each numbered row.
@@ -226,8 +245,13 @@ class Draw:
             if old == ("pending",) and status == "pending":
                 return
             _ensure_delivery_flag(db)
-            db.execute("UPDATE draw SET delivery_started = 1 WHERE delivery_started = 0")
-            db.execute("UPDATE assignments SET status = ? WHERE id = ?", (status, assignment_id))
+            db.execute(
+                "UPDATE draw SET delivery_started = 1 WHERE delivery_started = 0"
+            )
+            db.execute(
+                "UPDATE assignments SET status = ? WHERE id = ?",
+                (status, assignment_id),
+            )
 
 
 @contextmanager

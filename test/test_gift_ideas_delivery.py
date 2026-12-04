@@ -35,7 +35,9 @@ def test_group_delivery_records_one_smtp_outcome(
         assert statuses == ["pending", "uncertain"]
         assert sender == "organizer@example.invalid"
         assert recipients == [
-            "alex@example.invalid", "blake@example.invalid", "parent@example.invalid",
+            "alex@example.invalid",
+            "blake@example.invalid",
+            "parent@example.invalid",
         ]
         assert raw == message.as_string()
         if isinstance(smtp_result, Exception):
@@ -45,7 +47,9 @@ def test_group_delivery_records_one_smtp_outcome(
     server = Mock(spec=delivery.smtplib.SMTP_SSL)
     server.sendmail.side_effect = sendmail
     monkeypatch.setattr(delivery.getpass, "getpass", lambda prompt: "test-password")
-    monkeypatch.setattr(delivery.smtplib, "SMTP_SSL", Mock(return_value=nullcontext(server)))
+    monkeypatch.setattr(
+        delivery.smtplib, "SMTP_SSL", Mock(return_value=nullcontext(server))
+    )
 
     with pytest.raises(expected_error) if expected_error else nullcontext():
         delivery.send_gift_ideas(saved, message)

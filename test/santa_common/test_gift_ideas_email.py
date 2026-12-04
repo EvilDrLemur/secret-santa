@@ -25,7 +25,10 @@ def test_one_reply_all_message_for_shared_inboxes_and_copies(household_w_notes):
     assert delivered["Bcc"] is None
     assert delivered.get_content_type() == "multipart/alternative"
     plain, html = delivered.iter_parts()
-    assert [plain.get_content_type(), html.get_content_type()] == ["text/plain", "text/html"]
+    assert [plain.get_content_type(), html.get_content_type()] == [
+        "text/plain",
+        "text/html",
+    ]
     assert "<strong>Reply All</strong>" in html.get_content()
     for part in (plain, html):
         body = part.get_content()
@@ -37,7 +40,11 @@ def test_one_reply_all_message_for_shared_inboxes_and_copies(household_w_notes):
 
 def test_omits_cc_when_all_copy_addresses_are_participants(household):
     person = Person(
-        "Avery", "One", "shared@example.invalid", household, ["Family <shared@example.invalid>"]
+        "Avery",
+        "One",
+        "shared@example.invalid",
+        household,
+        ["Family <shared@example.invalid>"],
     )
     message = make_gift_ideas_message("santa@example.invalid", [person])
 
@@ -45,7 +52,9 @@ def test_omits_cc_when_all_copy_addresses_are_participants(household):
     assert len(message["To"].addresses) == 1
 
 
-@pytest.mark.parametrize("address", ["one@example.invalid, two@example.invalid", "avery@"])
+@pytest.mark.parametrize(
+    "address", ["one@example.invalid, two@example.invalid", "avery@"]
+)
 def test_requires_a_single_mailbox_for_each_roster_address(household, address):
     person = Person("Avery", "One", address, household)
     with pytest.raises(ValueError, match="Expected one email address"):

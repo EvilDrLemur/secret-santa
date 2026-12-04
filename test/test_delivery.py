@@ -18,7 +18,9 @@ def attempted_messages(connection):
 def test_interrupted_send_resumes_the_original_draw(monkeypatch, write_roster):
     roster = tuple(
         Person(
-            name, "Example", f"{name}@example.invalid",
+            name,
+            "Example",
+            f"{name}@example.invalid",
             Household(f"{name} St", "Town", household_id=f"home-{name}"),
             participant_id=f"person-{name}",
         )

@@ -141,8 +141,12 @@ def test_pre_id_draw_remains_readable_without_reroll(tmp_path, people):
     assert len(saved.assignments()) == 3
 
 
-@pytest.mark.parametrize("stable_ids,requeued", [(True, False), (True, True), (False, False)])
-def test_group_delivery_preserves_older_draw_reroll_history(tmp_path, people, stable_ids, requeued):
+@pytest.mark.parametrize(
+    "stable_ids,requeued", [(True, False), (True, True), (False, False)]
+)
+def test_group_delivery_preserves_older_draw_reroll_history(
+    tmp_path, people, stable_ids, requeued
+):
     saved = old_draw(tmp_path, people, stable_ids=stable_ids)
     if requeued:
         with closing(sqlite3.connect(saved.path)) as db, db:

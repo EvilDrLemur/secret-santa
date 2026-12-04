@@ -1,4 +1,5 @@
 """Render Secret Santa assignments and build their email messages."""
+
 import datetime
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
@@ -30,7 +31,9 @@ def make_email_content(giver: Person, receiver: Person) -> Dict[str, str]:
         delivery_text = f"{exchange}."
         delivery_html = delivery_text
 
-    shipping_reminder = "If shipping, double check shipping information before you send your gift."
+    shipping_reminder = (
+        "If shipping, double check shipping information before you send your gift."
+    )
     text = f"""
     Hi, {giver.first}!
 
@@ -69,9 +72,7 @@ def make_email_content(giver: Person, receiver: Person) -> Dict[str, str]:
     if receiver.household.notes is not None:
         label = "Special notes for this address" if has_address else "Exchange notes"
         html += (
-            f"<li><b><u>{label}:</u></b> "
-            + escape(receiver.household.notes)
-            + "</li>"
+            f"<li><b><u>{label}:</u></b> " + escape(receiver.household.notes) + "</li>"
         )
     html += "</ul><br>🎄 Merry Christmas! 🎄</p></body></html>"
 
@@ -82,9 +83,9 @@ def make_mime_message(
     sender_email: str, giver: Person, receiver: Person
 ) -> MIMEMultipart:
     message = MIMEMultipart("alternative")
-    message[
-        "Subject"
-    ] = f"🎅 Pst {giver.first}, your {YEAR} Secret Santa pick is here! 🎅"
+    message["Subject"] = (
+        f"🎅 Pst {giver.first}, your {YEAR} Secret Santa pick is here! 🎅"
+    )
     message["From"] = sender_email
     message["To"] = giver.email
 

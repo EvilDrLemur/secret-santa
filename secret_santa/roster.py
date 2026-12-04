@@ -45,7 +45,9 @@ def _participant(record, location):
     if notes is not None and not isinstance(notes, str):
         raise ValueError(f"{location}.household.notes must be a string or null.")
     return Person(
-        **fields, cc=cc, excluded_recipient_ids=excluded,
+        **fields,
+        cc=cc,
+        excluded_recipient_ids=excluded,
         household=Household(**home_fields, notes=notes),
     )
 

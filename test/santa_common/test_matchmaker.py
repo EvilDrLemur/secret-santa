@@ -11,7 +11,9 @@ from secret_santa.people import Person
 def test_different_notes_do_not_split_a_household():
     roster = [
         Person(
-            name, "Example", f"{name}@example.invalid",
+            name,
+            "Example",
+            f"{name}@example.invalid",
             Household("1 Elm St", "Town", note, household_id="elm"),
             participant_id=name,
         )
@@ -28,7 +30,10 @@ def roster_for(household_numbers):
     }
     return tuple(
         Person(
-            f"Member {i}", "Example", f"member{i}@example.invalid", households[number],
+            f"Member {i}",
+            "Example",
+            f"member{i}@example.invalid",
+            households[number],
             participant_id=f"person-{i}",
         )
         for i, number in enumerate(household_numbers, start=1)
@@ -72,7 +77,9 @@ def test_recipient_exclusion_applies_only_to_its_giver():
     first.excluded_recipient_ids = [second.participant_id]
 
     assert matchmaker.make_pairs([first, second, third]) == [
-        (first, third), (second, first), (third, second),
+        (first, third),
+        (second, first),
+        (third, second),
     ]
 
 
@@ -129,7 +136,9 @@ def test_new_draw_rejects_invalid_id(field, invalid):
     household_id = invalid if field == "household_id" else "elm"
     participant_id = invalid if field == "participant_id" else "avery"
     person = Person(
-        "Avery", "Example", "avery@example.invalid",
+        "Avery",
+        "Example",
+        "avery@example.invalid",
         Household("1 Elm St", "Town", household_id=household_id),
         participant_id=participant_id,
     )

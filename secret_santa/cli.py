@@ -62,7 +62,9 @@ def _review_pending(saved, assignments, draw, sender_email):
 
         pairs = matchmaker.reroll_pairs([(a.giver, a.receiver) for a in pending])
         if pairs is None:
-            print("This roster has only one valid draw. The assignments above are still saved.")
+            print(
+                "This roster has only one valid draw. The assignments above are still saved."
+            )
             can_reroll = False
         else:
             saved.replace_pairs(pairs)
@@ -102,7 +104,9 @@ def _review_target(value):
     try:
         return int(value)
     except ValueError:
-        raise argparse.ArgumentTypeError("use an assignment ID or 'gift-ideas'") from None
+        raise argparse.ArgumentTypeError(
+            "use an assignment ID or 'gift-ideas'"
+        ) from None
 
 
 def _resolve_uncertain(saved, assignments, target, status):
@@ -116,9 +120,7 @@ def _resolve_uncertain(saved, assignments, target, status):
     if assignment is None or assignment.status != "uncertain":
         raise ValueError(f"Assignment {target} must be uncertain to resolve it.")
     saved.set_status(target, status)
-    logging.info(
-        "Assignment %s for %s is now %s.", target, assignment.giver, status
-    )
+    logging.info("Assignment %s for %s is now %s.", target, assignment.giver, status)
 
 
 def main(
@@ -133,9 +135,16 @@ def main(
 ):
     reviewing = confirm is not None or retry is not None
     try:
-        selected = (send_emails, send_gift_ideas, confirm is not None, retry is not None)
+        selected = (
+            send_emails,
+            send_gift_ideas,
+            confirm is not None,
+            retry is not None,
+        )
         if sum(bool(action) for action in selected) > 1:
-            raise ValueError("Choose one of --send-emails, --send-gift-ideas, --confirm, or --retry.")
+            raise ValueError(
+                "Choose one of --send-emails, --send-gift-ideas, --confirm, or --retry."
+            )
         if not reviewing and not sender_email:
             raise ValueError("Supply --sender-email for a preview or a send.")
 
@@ -200,11 +209,13 @@ def run_cli(argv=None, *, prog=None):
     )
     actions = parser.add_mutually_exclusive_group()
     actions.add_argument(
-        "--send-emails", action="store_true",
+        "--send-emails",
+        action="store_true",
         help="Review the draw, reroll before delivery, or approve sending pending emails.",
     )
     actions.add_argument(
-        "--send-gift-ideas", action="store_true",
+        "--send-gift-ideas",
+        action="store_true",
         help="Review and send one Reply All gift-ideas email to everyone in the draw.",
     )
     actions.add_argument(

@@ -27,7 +27,9 @@ def _gmail_connection(sender_email):
         yield server
 
 
-def _send_and_record(server, sender_email, recipients, message, set_status, delivery_id):
+def _send_and_record(
+    server, sender_email, recipients, message, set_status, delivery_id
+):
     # Once SMTP starts, a lost reply or process crash can hide acceptance.
     set_status("uncertain")
     try:
@@ -43,7 +45,9 @@ def _send_and_record(server, sender_email, recipients, message, set_status, deli
         set_status("pending")
         raise
     except OSError:
-        logging.warning("Delivery %s is uncertain. Review it before requeuing.", delivery_id)
+        logging.warning(
+            "Delivery %s is uncertain. Review it before requeuing.", delivery_id
+        )
         raise
 
     if refused:
@@ -63,8 +67,12 @@ def send_pending(saved, pending, sender_email):
             ).as_string()
 
             _send_and_record(
-                server, sender_email, recipients, message,
-                partial(saved.set_status, assignment.id), assignment.id,
+                server,
+                sender_email,
+                recipients,
+                message,
+                partial(saved.set_status, assignment.id),
+                assignment.id,
             )
             logging.info("SMTP accepted assignment %s for %s.", assignment.id, giver)
 
@@ -79,7 +87,11 @@ def send_gift_ideas(saved, message: EmailMessage):
     ]
     with _gmail_connection(sender_email) as server:
         _send_and_record(
-            server, sender_email, recipients, message.as_string(),
-            saved.set_gift_ideas_status, "gift-ideas",
+            server,
+            sender_email,
+            recipients,
+            message.as_string(),
+            saved.set_gift_ideas_status,
+            "gift-ideas",
         )
         logging.info("SMTP accepted the group gift-ideas email.")

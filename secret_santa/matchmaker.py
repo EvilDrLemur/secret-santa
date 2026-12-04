@@ -42,7 +42,8 @@ def _recipient_choices(people, participant_ids):
                 + ", ".join(sorted(unknown))
             )
         choices[giver] = [
-            receiver for receiver in people
+            receiver
+            for receiver in people
             if receiver.household != giver.household
             and receiver.participant_id not in excluded
         ]
@@ -57,7 +58,9 @@ def _pairs_with_exclusions(people, participant_ids):
     giver_by_receiver = {}
     for giver in giver_order:
         _assign_recipient(giver, choices, giver_by_receiver)
-    receiver_by_giver = {giver: receiver for receiver, giver in giver_by_receiver.items()}
+    receiver_by_giver = {
+        giver: receiver for receiver, giver in giver_by_receiver.items()
+    }
     return [(giver, receiver_by_giver[giver]) for giver in people]
 
 

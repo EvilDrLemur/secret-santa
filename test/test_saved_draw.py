@@ -27,7 +27,9 @@ ROOT_LAUNCHER = Path(__file__).resolve().parents[1] / "secret_santa.py"
 def roster(write_roster):
     people = tuple(
         Person(
-            name, "Example", f"{name}@example.invalid",
+            name,
+            "Example",
+            f"{name}@example.invalid",
             Household(name, "Town", household_id=f"home-{name}"),
             participant_id=f"person-{name}",
         )
@@ -50,9 +52,7 @@ def smtp(monkeypatch, approval):
     server.sendmail.return_value = {}
     connect = Mock(return_value=nullcontext(server))
     monkeypatch.setattr(delivery.smtplib, "SMTP_SSL", connect)
-    monkeypatch.setattr(
-        delivery.getpass, "getpass", Mock(return_value="test-password")
-    )
+    monkeypatch.setattr(delivery.getpass, "getpass", Mock(return_value="test-password"))
     return connect, server
 
 
@@ -67,8 +67,14 @@ def smtp(monkeypatch, approval):
     ],
 )
 def test_invalid_roster_stops_new_draw_before_delivery(
-    roster, write_roster, smtp, tmp_path, caplog,
-    invalid_field, expected_error, send_emails,
+    roster,
+    write_roster,
+    smtp,
+    tmp_path,
+    caplog,
+    invalid_field,
+    expected_error,
+    send_emails,
 ):
     ada, ben = roster
     invalid_values = {
@@ -102,11 +108,17 @@ def preview_rows(output):
 
 
 @pytest.mark.parametrize(
-    "decision", ["no", "", "maybe", EOFError(), KeyboardInterrupt()],
+    "decision",
+    ["no", "", "maybe", EOFError(), KeyboardInterrupt()],
     ids=["no", "blank", "unrecognized", "eof", "interrupted"],
 )
 def test_cancel_send_after_table_preserves_pending_draw(
-    roster, smtp, approval, capsys, tmp_path, decision,
+    roster,
+    smtp,
+    approval,
+    capsys,
+    tmp_path,
+    decision,
 ):
     ada, ben = roster
     connect, server = smtp
@@ -130,16 +142,21 @@ def test_cancel_send_after_table_preserves_pending_draw(
     connect.assert_not_called()
     server.sendmail.assert_not_called()
     delivery.getpass.getpass.assert_not_called()
-    assignments = Draw(tmp_path / ".secret-santa" / "draw-default.sqlite3").assignments()
+    assignments = Draw(
+        tmp_path / ".secret-santa" / "draw-default.sqlite3"
+    ).assignments()
     assert [a.status for a in assignments] == ["pending", "pending"]
 
 
 def test_new_draw_reads_and_saves_directed_exclusion(roster, write_roster, tmp_path):
     ada, ben = roster
     cam = Person(
-        "Cam", "Example", "cam@example.invalid",
+        "Cam",
+        "Example",
+        "cam@example.invalid",
         Household("", "", household_id="home-Cam"),
-        participant_id="person-Cam", excluded_recipient_ids=[ben.participant_id],
+        participant_id="person-Cam",
+        excluded_recipient_ids=[ben.participant_id],
     )
     write_roster([ada, ben, cam])
     assert main(False, SENDER) == 0
@@ -180,7 +197,10 @@ def run_cli(*args):
     return subprocess.run(
         [sys.executable, *args],
         env={**os.environ, "PYTHONPATH": str(ROOT_LAUNCHER.parent)},
-        stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=15,
+        stdin=subprocess.DEVNULL,
+        capture_output=True,
+        text=True,
+        timeout=15,
     )
 
 
@@ -239,7 +259,9 @@ def test_preview_without_sender_reports_usage_error(launcher, tmp_path, monkeypa
     assert not (tmp_path / ".secret-santa").exists()
 
 
-def test_saved_preview_survives_restart_and_missing_roster(roster, smtp, approval, tmp_path):
+def test_saved_preview_survives_restart_and_missing_roster(
+    roster, smtp, approval, tmp_path
+):
     cli_preview("family")
     (tmp_path / "roster.json").unlink()
     connect, server = smtp
@@ -262,7 +284,9 @@ def test_saved_preview_survives_restart_and_missing_roster(roster, smtp, approva
     assert server.sendmail.call_count == 2
 
 
-def test_start_one_group_thread_after_invitations(roster, smtp, approval, capsys, tmp_path):
+def test_start_one_group_thread_after_invitations(
+    roster, smtp, approval, capsys, tmp_path
+):
     connect, server = smtp
     assert main(True, SENDER) == 0
     (tmp_path / "roster.json").unlink()
@@ -462,15 +486,19 @@ def legacy_draw(monkeypatch, tmp_path):
     return path
 
 
-def test_legacy_draw_can_be_previewed_resumed_and_reviewed(legacy_draw, smtp, approval, capsys):
+def test_legacy_draw_can_be_previewed_resumed_and_reviewed(
+    legacy_draw, smtp, approval, capsys
+):
     connect, server = smtp
     assert main(False, SENDER, draw="legacy") == 0
     assert preview_rows(capsys.readouterr().out) == [
         ["1", "Ada Example <Ada@example.invalid>", "Ben Example", "confirmed"],
         ["2", "Ben Example <Ben@example.invalid>", "Cy Example", "uncertain"],
         [
-            "3", "Cy Example <Cy@example.invalid,helper@example.invalid>",
-            "Ada Example", "pending",
+            "3",
+            "Cy Example <Cy@example.invalid,helper@example.invalid>",
+            "Ada Example",
+            "pending",
         ],
     ]
     connect.assert_not_called()
@@ -479,7 +507,9 @@ def test_legacy_draw_can_be_previewed_resumed_and_reviewed(legacy_draw, smtp, ap
     approval.return_value = "no"
     assert main(True, SENDER, draw="legacy") == 1
     assert [a.status for a in Draw(legacy_draw).assignments()] == [
-        "confirmed", "uncertain", "pending",
+        "confirmed",
+        "uncertain",
+        "pending",
     ]
     delivery.getpass.getpass.assert_not_called()
     connect.assert_not_called()
@@ -495,11 +525,15 @@ def test_legacy_draw_can_be_previewed_resumed_and_reviewed(legacy_draw, smtp, ap
     query = "SELECT id, status FROM assignments ORDER BY id"
     with closing(sqlite3.connect(legacy_draw)) as db:
         assert db.execute(query).fetchall() == [
-            (1, "confirmed"), (2, "uncertain"), (3, "confirmed")
+            (1, "confirmed"),
+            (2, "uncertain"),
+            (3, "confirmed"),
         ]
         assert main(False, draw="legacy", confirm=2) == 0
         assert db.execute(query).fetchall() == [
-            (1, "confirmed"), (2, "confirmed"), (3, "confirmed")
+            (1, "confirmed"),
+            (2, "confirmed"),
+            (3, "confirmed"),
         ]
     connect.assert_called_once()
     server.sendmail.assert_called_once()
@@ -508,14 +542,19 @@ def test_legacy_draw_can_be_previewed_resumed_and_reviewed(legacy_draw, smtp, ap
 def test_saved_draw_round_trips_giver_and_receiver_ids(roster, tmp_path):
     ada, ben = roster
     assert main(False, SENDER) == 0
-    assignments = Draw(tmp_path / ".secret-santa" / "draw-default.sqlite3").assignments()
+    assignments = Draw(
+        tmp_path / ".secret-santa" / "draw-default.sqlite3"
+    ).assignments()
     for assignment, (giver, receiver) in zip(
         assignments, [(ada, ben), (ben, ada)], strict=True
     ):
         assert assignment.giver.participant_id == giver.participant_id
         assert assignment.giver.household.household_id == giver.household.household_id
         assert assignment.receiver.participant_id == receiver.participant_id
-        assert assignment.receiver.household.household_id == receiver.household.household_id
+        assert (
+            assignment.receiver.household.household_id
+            == receiver.household.household_id
+        )
 
 
 @pytest.mark.parametrize(

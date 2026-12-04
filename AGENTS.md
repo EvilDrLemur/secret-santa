@@ -19,7 +19,7 @@ uv run --locked python secret_santa.py --help
 uv run --locked python -m secret_santa --help
 ```
 
-Run `pre-commit run --all-files` for repository checks. [.pre-commit-config.yaml](.pre-commit-config.yaml) defines file checks, selected Ruff correctness rules, and a check for literal email addresses in [.vscode/launch.json](.vscode/launch.json). Keep the debugger’s sender address in its input prompt.
+Run `pre-commit run --all-files` to apply Ruff formatting and run the repository checks. [.pre-commit-config.yaml](.pre-commit-config.yaml) defines file checks, selected Ruff correctness rules, and a check for literal email addresses in [.vscode/launch.json](.vscode/launch.json). Keep the debugger’s sender address in its input prompt.
 
 For packaging changes, build the wheel and run its module launcher from outside the checkout in a fresh environment. [Wheel verification](README.md#verify-the-built-wheel)
 

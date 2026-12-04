@@ -28,10 +28,14 @@ def _unique_mailboxes(addresses):
     return unique
 
 
-def make_gift_ideas_message(sender_email: str, people: Iterable[Person]) -> EmailMessage:
+def make_gift_ideas_message(
+    sender_email: str, people: Iterable[Person]
+) -> EmailMessage:
     people = tuple(people)
     to = _unique_mailboxes(person.email for person in people)
-    copies = _unique_mailboxes(address for person in people for address in (person.cc or []))
+    copies = _unique_mailboxes(
+        address for person in people for address in (person.cc or [])
+    )
 
     sender = _mailbox(sender_email)
     message = EmailMessage()
@@ -52,7 +56,8 @@ Remember the price limit is $30, and don't spill who you drew! 🙊
 
 Merry Christmas!
 """)
-    message.add_alternative("""\
+    message.add_alternative(
+        """\
 <!doctype html>
 <html lang="en">
   <head>
@@ -82,5 +87,7 @@ Merry Christmas!
     </div>
   </body>
 </html>
-""", subtype="html")
+""",
+        subtype="html",
+    )
     return message

@@ -7,7 +7,9 @@ from secret_santa.people import Person
 
 @pytest.fixture
 def assignment():
-    giver = Person("Jo & Sam", "Example", "jo@example.invalid", Household("2 Oak St", "Town"))
+    giver = Person(
+        "Jo & Sam", "Example", "jo@example.invalid", Household("2 Oak St", "Town")
+    )
     receiver = Person(
         "Blair <Bee>",
         "O'Neil",
@@ -57,7 +59,9 @@ def test_no_note_ends_with_the_usual_gift_instructions(assignment):
     assert bodies["plain"].rstrip().endswith("Merry Christmas!")
     html = bodies["html"]
     assert "Special notes for this address:" not in html
-    final_instruction = "double check shipping information before you send your gift.</li>"
+    final_instruction = (
+        "double check shipping information before you send your gift.</li>"
+    )
     assert final_instruction in html
     assert html.split(final_instruction, 1)[1].lstrip().startswith("</ul>")
 
