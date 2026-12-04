@@ -6,20 +6,20 @@ readme = "README.md"
 authors = [{ name = "EvilDrLemur" }]
 license = "GPL-3.0-only"
 requires-python = ">=3.13,<4"
-dependencies = ["prettytable>=3.5.0,<4"]
+dependencies = ["prettytable>=3.19.0,<4"]
 
 [project.urls]
 Repository = "https://github.com/EvilDrLemur/secret-santa"
 
 [dependency-groups]
 dev = [
-    "black>=26.1.0,<27",
-    "pytest>=9.0.0,<10",
-    "syrupy>=5.0.0,<6",
+    "black>=26.10.1,<27",
+    "pytest>=9.2.0,<10",
+    "syrupy>=7.0.3,<8",
 ]
 
 [build-system]
-requires = ["setuptools>=77.0.3"]
+requires = ["setuptools>=84.2.1"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
