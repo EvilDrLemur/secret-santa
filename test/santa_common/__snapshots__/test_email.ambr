@@ -2,7 +2,9 @@
 # name: test_make_email_content
   dict({
     'html': '''
-          <html>
+          <!doctype html>
+          <html lang="en">
+            <head><meta charset="utf-8"></head>
             <body>
               <p>Hi, <b>Jo &amp; Sam</b>!<br><br>
               <h2>🎁 Who? 🎁</h2>

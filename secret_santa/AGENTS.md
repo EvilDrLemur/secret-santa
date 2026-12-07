@@ -18,12 +18,12 @@ For household-only draws, givers and receivers are grouped in the same shuffled 
 
 ## Saved draws
 
-[draw.py](draw.py) stores participant snapshots, pairs, and delivery status in SQLite. Read the JSON roster only when creating a draw. For a saved draw, use its snapshots even when the source file is missing or the CLI supplies a different roster path. Load pre-ID snapshots with their original pairs and assignment numbers. New snapshots include both roster IDs. Keep the draw locked from loading the assignments through the last status update. Commit the uncertain status before calling SMTP and commit confirmation as soon as SMTP accepts the message.
+[draw.py](draw.py) stores participant snapshots, pairs, email settings, and delivery status in SQLite. Read the JSON roster only when creating a draw. For a saved draw, use its snapshots and [email settings](settings.py) even when the source file is missing or the CLI supplies a different roster path. Load pre-ID snapshots with their original pairs and assignment numbers. New snapshots include both roster IDs. Keep the draw locked from loading the assignments through the last status update. Commit the uncertain status before calling SMTP and commit confirmation as soon as SMTP accepts the message.
 
 ## Email
 
-[assignment_email.py](assignment_email.py) builds the message in two stages. `make_email_content` returns `plain` and `html` strings, both of which include the receiver’s delivery notes when present. For changes to the gift instructions, edit both versions and follow the [snapshot update instructions](../test/AGENTS.md). `make_mime_message` sets the headers and attaches the plain part first and HTML second as `multipart/alternative`.
+[assignment_email.py](assignment_email.py) builds the assignment message in two stages. `make_email_content` returns `plain` and `html` strings, both of which include the receiver’s delivery notes when present. For changes to the gift instructions, edit both versions and follow the [snapshot update instructions](../test/AGENTS.md). `make_mime_message` and [the group email builder](gift_ideas.py) produce a standard-library `EmailMessage` with plain text first and HTML second as `multipart/alternative`. Use these builders for delivery and for [offline exports](email_preview.py).
 
 ## Delivery
 
-`delivery.py` prompts for credentials, opens the Gmail SMTP connection, and records delivery outcomes. The giver’s address goes in `To` and their configured copies go in `Cc`. The preview and SMTP envelope use the same list of delivery addresses from the saved draw. A partial SMTP refusal leaves the assignment uncertain for review. [SMTP delivery](delivery.py)
+`delivery.py` prepares the full outgoing batch before it prompts for credentials or opens the Gmail SMTP connection. [Mailbox parsing](mail.py) uses Python's email package. The giver’s address goes in `To` and their configured copies go in `Cc`. The SMTP envelope comes from the validated message headers. A partial SMTP refusal leaves the assignment uncertain for review. [SMTP delivery](delivery.py)

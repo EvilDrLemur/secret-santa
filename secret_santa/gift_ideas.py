@@ -1,45 +1,36 @@
 """Build the shared wish-list email for a saved Secret Santa draw."""
 
 from collections.abc import Iterable
+from email.headerregistry import Address
 from email.message import EmailMessage
-from email.policy import default
 from email.utils import formatdate, make_msgid
 
-from .assignment_email import YEAR
+from .mail import MAIL_POLICY, mailbox, participant_mailboxes
 from .people import Person
+from .settings import DrawSettings
 
 
-def _mailbox(value):
-    invalid = f"Expected one email address, got {value!r}."
-    try:
-        header = default.header_factory("To", value)
-    except IndexError as exc:  # An incomplete addr-spec such as "alex@" on Python 3.11.
-        raise ValueError(invalid) from exc
-    if header.defects or len(header.addresses) != 1:
-        raise ValueError(invalid)
-    return header.addresses[0]
-
-
-def _unique_mailboxes(addresses):
-    unique = {}
-    for value in addresses:
-        mailbox = _mailbox(value)
-        unique.setdefault(mailbox.addr_spec.casefold(), mailbox)
+def _unique_mailboxes(addresses: Iterable[Address]) -> dict[str, Address]:
+    unique: dict[str, Address] = {}
+    for address in addresses:
+        unique.setdefault(address.addr_spec.casefold(), address)
     return unique
 
 
 def make_gift_ideas_message(
-    sender_email: str, people: Iterable[Person]
+    sender_email: str, people: Iterable[Person], settings: DrawSettings | None = None
 ) -> EmailMessage:
-    people = tuple(people)
-    to = _unique_mailboxes(person.email for person in people)
-    copies = _unique_mailboxes(
-        address for person in people for address in (person.cc or [])
-    )
+    settings = settings or DrawSettings()
+    gift_limit = settings.formatted_limit
+    mailboxes = [participant_mailboxes(person) for person in people]
+    to = _unique_mailboxes(address for address, _ in mailboxes)
+    copies = _unique_mailboxes(copy for _, addresses in mailboxes for copy in addresses)
 
-    sender = _mailbox(sender_email)
-    message = EmailMessage()
-    message["Subject"] = f"Our {YEAR} Secret Santa wish lists"
+    sender = mailbox(sender_email, "--sender-email")
+    message = EmailMessage(policy=MAIL_POLICY)
+    message["Subject"] = settings.gift_ideas_subject or (
+        f"Our {settings.season} Secret Santa wish lists"
+    )
     message["From"] = sender
     message["Date"] = formatdate(localtime=True)
     message["Message-ID"] = make_msgid(domain=sender.domain)
@@ -48,16 +39,16 @@ def make_gift_ideas_message(
     if cc:
         message["Cc"] = cc
 
-    message.set_content("""Hi everyone!
+    message.set_content(f"""Hi everyone!
 
 Here's that wish list thread I mentioned! Hit Reply All with a couple of gift ideas for yourself. Links are fine too.
 
-Remember the price limit is $30, and don't spill who you drew! 🙊
+Remember the price limit is {gift_limit}, and don't spill who you drew! 🙊
 
 Merry Christmas!
 """)
     message.add_alternative(
-        """\
+        f"""\
 <!doctype html>
 <html lang="en">
   <head>
@@ -78,7 +69,7 @@ Merry Christmas!
           <p style="margin: 0 0 12px">Hi everyone!</p>
           <p style="margin: 0 0 16px">Here's that wish list thread I mentioned! Hit <strong>Reply All</strong>
             with a couple of gift ideas for yourself. Links are fine too.</p>
-          <p style="margin: 0">Remember the price limit is <strong>$30</strong>, and don't spill who you drew! 🙊</p>
+          <p style="margin: 0">Remember the price limit is <strong>{gift_limit}</strong>, and don't spill who you drew! 🙊</p>
           <p style="margin: 20px 0 0; padding-top: 14px; border-top: 1px solid #dfd6c5; font: italic 22px Georgia, serif; color: #913b3d">
             <span aria-hidden="true">🎄</span> Merry Christmas! <span aria-hidden="true">🎄</span>
           </p>

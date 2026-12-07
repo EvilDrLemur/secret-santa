@@ -1,17 +1,24 @@
 """Render Secret Santa assignments and build their email messages."""
 
-import datetime
-from email.mime.multipart import MIMEMultipart
-from email.mime.text import MIMEText
+from email.message import EmailMessage
 from html import escape
-from typing import Dict
+from typing import TypedDict
 
+from .mail import MAIL_POLICY, mailbox, participant_mailboxes
 from .people import Person
+from .settings import DrawSettings
 
-YEAR = datetime.datetime.now().year
+
+class EmailContent(TypedDict):
+    plain: str
+    html: str
 
 
-def make_email_content(giver: Person, receiver: Person) -> Dict[str, str]:
+def make_email_content(
+    giver: Person, receiver: Person, settings: DrawSettings | None = None
+) -> EmailContent:
+    settings = settings or DrawSettings()
+    gift_limit = settings.formatted_limit
     home = receiver.household
     has_address = bool(home.address_1.strip() or home.address_2.strip())
     exchange = "We're going to bring the gifts in-person"
@@ -40,7 +47,7 @@ def make_email_content(giver: Person, receiver: Person) -> Dict[str, str]:
     You've been assigned {receiver.first} as your secret-Santa recipient.
     {delivery_text}
     
-    Remember the price limit is $30!
+    Remember the price limit is {gift_limit}!
     We can start a big email thread with peoples' wish lists separately.
     This is secret, don't spill who was assigned to you! 🙊"""
     if has_address:
@@ -55,7 +62,9 @@ def make_email_content(giver: Person, receiver: Person) -> Dict[str, str]:
     # ----------------- HTML -----------------
     recipient_first_html = escape(receiver.first)
     html = f"""\
-    <html>
+    <!doctype html>
+    <html lang="en">
+      <head><meta charset="utf-8"></head>
       <body>
         <p>Hi, <b>{escape(giver.first)}</b>!<br><br>
         <h2>🎁 Who? 🎁</h2>
@@ -63,7 +72,7 @@ def make_email_content(giver: Person, receiver: Person) -> Dict[str, str]:
         {delivery_html}
         <h2>🎁 Details 🎁</h2>
         <ul>
-        <li>The price limit is <b>$30</b></li>
+        <li>The price limit is <b>{gift_limit}</b></li>
         <li>We can start a big email thread with peoples' wish lists separately</li>
         <li>This is secret, don't spill who was assigned to you! 🙊</li>"""
     if has_address:
@@ -80,30 +89,24 @@ def make_email_content(giver: Person, receiver: Person) -> Dict[str, str]:
 
 
 def make_mime_message(
-    sender_email: str, giver: Person, receiver: Person
-) -> MIMEMultipart:
-    message = MIMEMultipart("alternative")
-    message["Subject"] = (
-        f"🎅 Pst {giver.first}, your {YEAR} Secret Santa pick is here! 🎅"
+    sender_email: str,
+    giver: Person,
+    receiver: Person,
+    settings: DrawSettings | None = None,
+) -> EmailMessage:
+    settings = settings or DrawSettings()
+    recipient, copies = participant_mailboxes(giver)
+    mailbox(receiver.email, f"{receiver.participant_id or receiver}.email")
+    message = EmailMessage(policy=MAIL_POLICY)
+    message["Subject"] = settings.assignment_subject or (
+        f"🎅 Pst {giver.first}, your {settings.season} Secret Santa pick is here! 🎅"
     )
-    message["From"] = sender_email
-    message["To"] = giver.email
+    message["From"] = mailbox(sender_email, "--sender-email")
+    message["To"] = recipient
+    if copies:
+        message["Cc"] = copies
 
-    # Optional CC of giver (if a kid needs to also give a gift but doesn't shop)
-    if giver.cc is not None:
-        message["CC"] = ",".join(
-            giver.cc
-        )  # Seems to work for multiple emails or single ones.
-
-    email_content = make_email_content(giver, receiver)
-
-    # Turn these into plain/html MIMEText objects
-    part1 = MIMEText(email_content["plain"], "plain")
-    part2 = MIMEText(email_content["html"], "html")
-
-    # Add HTML/plain-text parts to MIMEMultipart message
-    # The email client will try to render the last part first
-    message.attach(part1)
-    message.attach(part2)
-
+    email_content = make_email_content(giver, receiver, settings)
+    message.set_content(email_content["plain"])
+    message.add_alternative(email_content["html"], subtype="html")
     return message

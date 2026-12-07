@@ -8,6 +8,7 @@ import pytest
 from secret_santa.draw import Draw
 from secret_santa.houses import Household
 from secret_santa.people import Person
+from secret_santa.settings import DrawSettings
 
 
 @pytest.fixture
@@ -139,6 +140,26 @@ def test_pre_id_draw_remains_readable_without_reroll(tmp_path, people):
     saved = old_draw(tmp_path, people, stable_ids=False)
     assert not saved.can_reroll()
     assert len(saved.assignments()) == 3
+
+
+@pytest.mark.parametrize("eligible", [True, False])
+def test_saving_email_settings_preserves_older_draw_history(tmp_path, people, eligible):
+    saved = old_draw(tmp_path, people)
+    if not eligible:
+        with closing(sqlite3.connect(saved.path)) as db, db:
+            db.execute("UPDATE assignments SET status = 'uncertain' WHERE id = 1")
+            db.commit()
+            db.execute("UPDATE assignments SET status = 'pending' WHERE id = 1")
+    before = saved.assignments()
+    assert saved.email_settings() is None
+    assert saved.can_reroll() == eligible
+
+    settings = DrawSettings(season=2025)
+    saved.save_email_settings(settings)
+    reopened = Draw(saved.path)
+    assert reopened.email_settings() == settings
+    assert reopened.can_reroll() == eligible
+    assert reopened.assignments() == before
 
 
 @pytest.mark.parametrize(

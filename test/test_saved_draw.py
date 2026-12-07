@@ -5,7 +5,8 @@ import subprocess
 import sys
 from contextlib import closing, nullcontext
 from dataclasses import replace
-from email import message_from_string, policy
+from decimal import Decimal
+from email import message_from_bytes, message_from_string, policy
 from pathlib import Path
 from smtplib import SMTPRecipientsRefused, SMTPServerDisconnected
 from unittest.mock import Mock
@@ -17,6 +18,7 @@ from secret_santa.cli import run_cli as run_in_process
 from secret_santa.draw import Draw
 from secret_santa.houses import Household
 from secret_santa.people import Person
+from secret_santa.settings import DrawSettings
 
 
 SENDER = "organizer@example.invalid"
@@ -364,6 +366,175 @@ def test_smtp_envelope_matches_preview_and_cc_header(
         recipients = [envelope] if isinstance(envelope, str) else envelope
         assert sorted(recipients) == sorted(expected)
     assert not expected_by_giver
+
+
+def test_offline_exports_match_the_messages_sent(
+    roster, write_roster, smtp, approval, tmp_path
+):
+    ada, _ = roster
+    ada.email = "Ada Example <ada@example.invalid>"
+    ada.cc = ["Helper <helper@example.invalid>"]
+    path = write_roster(roster)
+    sender = f"Organizer <{SENDER}>"
+    common = ("--draw", "winter", "--sender-email", sender)
+    settings = DrawSettings(
+        season=2025,
+        gift_limit=Decimal("42.50"),
+        assignment_subject="Your winter match 🎁",
+        gift_ideas_subject="Share your winter wish list 🎁",
+    )
+    result = run_cli(
+        "-m",
+        "secret_santa",
+        *common,
+        "--preview-emails",
+        "--season",
+        "2025",
+        "--gift-limit",
+        "42.50",
+        "--assignment-subject",
+        settings.assignment_subject,
+        "--gift-ideas-subject",
+        settings.gift_ideas_subject,
+    )
+    assert result.returncode == 0, result.stderr
+    path.unlink()
+    assert run_in_process([*common, "--preview-gift-ideas"]) == 0
+    connect, server = smtp
+    approval.assert_not_called()
+    delivery.getpass.getpass.assert_not_called()
+    connect.assert_not_called()
+    saved = Draw(tmp_path / ".secret-santa" / "draw-winter.sqlite3")
+    assert saved.email_settings() == settings
+    assert all(a.status == "pending" for a in saved.assignments())
+    assert saved.gift_ideas_status() == "pending"
+
+    exported = []
+    for path in sorted(saved.path.parent.glob("draw-winter-preview-*/*.eml")):
+        if os.name == "posix":
+            assert path.parent.stat().st_mode & 0o777 == 0o700
+        message = message_from_bytes(path.read_bytes(), policy=policy.default)
+        plain, html = (
+            message.get_body((kind,)).get_content().replace("\r\n", "\n")
+            for kind in ("plain", "html")
+        )
+        text = path.with_suffix(".txt").read_text(encoding="utf-8")
+        assert text.startswith(f"From: {sender}\nTo: {message['To']}\n")
+        if message["Cc"]:
+            assert f"Cc: {message['Cc']}\n" in text
+        assert f"Subject: {message['Subject']}\n\n" in text
+        assert text.endswith(plain)
+        assert path.with_suffix(".html").read_text(encoding="utf-8") == html
+        assert "$42.50" in plain and "$42.50" in html
+        exported.append(message)
+    assert len(exported) == 3
+
+    assert run_in_process([*common, "--send-emails"]) == 0
+    assert run_in_process([*common, "--send-gift-ideas"]) == 0
+    assert connect.call_count == 2
+    sent = {}
+    for call in server.sendmail.call_args_list:
+        envelope_sender, envelope_recipients, raw = call.args
+        message = message_from_string(raw, policy=policy.default)
+        assert envelope_sender == SENDER
+        assert envelope_recipients == [
+            addr.addr_spec
+            for field in ("To", "Cc")
+            for header in message.get_all(field, [])
+            for addr in header.addresses
+        ]
+        sent[str(message["To"])] = message
+    for preview in exported:
+        actual = sent.pop(str(preview["To"]))
+        for field in ("From", "To", "Cc", "Subject"):
+            assert preview[field] == actual[field]
+        for kind in ("plain", "html"):
+            assert (
+                preview.get_body((kind,)).get_content()
+                == actual.get_body((kind,)).get_content()
+            )
+    assert not sent
+
+
+def test_saved_season_controls_default_subjects(roster, smtp, tmp_path, caplog):
+    common = ["--sender-email", SENDER]
+    assert run_in_process([*common, "--season", "2025"]) == 0
+    assert run_in_process([*common, "--preview-emails"]) == 0
+    assert run_in_process([*common, "--preview-gift-ideas"]) == 0
+    previews = (tmp_path / ".secret-santa").glob("draw-default-preview-*/*.eml")
+    subjects = {
+        str(message_from_bytes(path.read_bytes(), policy=policy.default)["Subject"])
+        for path in previews
+    }
+    assert subjects == {
+        "🎅 Pst Ada, your 2025 Secret Santa pick is here! 🎅",
+        "🎅 Pst Ben, your 2025 Secret Santa pick is here! 🎅",
+        "Our 2025 Secret Santa wish lists",
+    }
+    assert run_in_process([*common, "--preview-emails", "--season", "2027"]) == 1
+    assert "Email settings are already saved" in caplog.text
+    smtp[0].assert_not_called()
+
+
+@pytest.mark.parametrize("field", ["email", "cc"])
+def test_bad_address_in_saved_batch_blocks_preview_and_smtp(
+    roster, field, smtp, tmp_path, caplog
+):
+    ada, ben = roster
+    bad_address = (
+        "not-a-mailbox" if field == "email" else "One: helper@example.invalid;"
+    )
+    setattr(ben, field, bad_address if field == "email" else [bad_address])
+    directory = tmp_path / ".secret-santa"
+    directory.mkdir()
+    saved = Draw(directory / "draw-default.sqlite3")
+    saved.save_pairs([(ada, ben), (ben, ada)])
+
+    for action in (
+        "--preview-emails",
+        "--preview-gift-ideas",
+        "--send-emails",
+        "--send-gift-ideas",
+    ):
+        assert run_in_process(["--sender-email", SENDER, action]) == 1
+    assert f"person-Ben.{field}" in caplog.text
+    connect, server = smtp
+    delivery.getpass.getpass.assert_not_called()
+    connect.assert_not_called()
+    server.sendmail.assert_not_called()
+    assert all(a.status == "pending" for a in saved.assignments())
+    assert saved.gift_ideas_status() == "pending"
+    assert not list(directory.glob("*-preview-*"))
+
+
+def test_invalid_sender_or_new_roster_mailbox_does_not_save_a_draw(
+    roster, write_roster, smtp, tmp_path
+):
+    assert main(True, f"{SENDER}, second@example.invalid") == 1
+    _, ben = roster
+    ben.cc = ["helper@example.invalid\nBcc: other@example.invalid"]
+    write_roster(roster)
+    assert main(False, SENDER, preview_emails=True) == 1
+    smtp[0].assert_not_called()
+    assert not (tmp_path / ".secret-santa" / "draw-default.sqlite3").exists()
+
+
+@pytest.mark.parametrize(
+    "option, value",
+    [
+        ("--gift-limit", "30.001"),
+        ("--gift-limit", "NaN"),
+        ("--season", "0"),
+        ("--assignment-subject", "Subject\nBcc: helper@example.invalid"),
+        ("--gift-ideas-subject", " "),
+    ],
+)
+def test_invalid_email_settings_do_not_save_a_draw(roster, option, value, tmp_path):
+    assert (
+        run_in_process(["--sender-email", SENDER, "--preview-emails", option, value])
+        == 1
+    )
+    assert not (tmp_path / ".secret-santa" / "draw-default.sqlite3").exists()
 
 
 @pytest.mark.parametrize("decision", ["confirm", "retry"])
