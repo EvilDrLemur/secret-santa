@@ -13,6 +13,7 @@ Repository = "https://github.com/EvilDrLemur/secret-santa"
 
 [dependency-groups]
 dev = [
+    "mypy>=2.3.0,<3",
     "pytest>=9.2.0,<10",
     "syrupy>=7.0.3,<8",
 ]
@@ -25,3 +26,18 @@ build-backend = "setuptools.build_meta"
 packages = ["secret_santa"]
 # Ship the runtime modules and keep local rosters and draws out of distributions.
 include-package-data = false
+
+[tool.mypy]
+python_version = "3.13"
+strict = true
+follow_imports = "silent"
+files = [
+    "secret_santa/assignment_email.py",
+    "secret_santa/cli.py",
+    "secret_santa/delivery.py",
+    "secret_santa/draw.py",
+    "secret_santa/email_preview.py",
+    "secret_santa/gift_ideas.py",
+    "secret_santa/mail.py",
+    "secret_santa/settings.py",
+]

@@ -19,6 +19,13 @@ repos:
 
   - repo: local
     hooks:
+      - id: mypy
+        name: Strict mypy
+        entry: uv run --locked mypy
+        language: system
+        pass_filenames: false
+        always_run: true
+
       - id: no-literal-email-in-launch-config
         name: Check VS Code launch config for hard-coded email addresses
         files: '^\.vscode/launch\.json$'
